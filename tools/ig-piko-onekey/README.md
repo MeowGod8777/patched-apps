@@ -3,12 +3,16 @@
 供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
 沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
 
-## 目前狀態：已覆蓋安裝，底欄開關已套用
+## 目前狀態：新版 IG、浮動底欄與 Threads 跳轉已完成
 
 2026-12-04 V2329A 實機回報已確認：bootstrap 四份資產雜湊、原版 IG 456 / 386214534 辨識、與 R8 的原簽章比對、14 項 explicit patches（56 dependency closure）、新成品簽章／package／version 驗證均通過。
 
-本次實機成品 SHA-256：`65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055`。
-成品路徑：`/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk`。
+初次更新成品（Threads 修正前）SHA-256：`65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055`。
+歷史成品路徑：`/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk`。
+
+**目前已安裝成品** SHA-256：`d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3`。
+已保存於手機：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`。
+2026-12-04，0.1.2 + mksh 原地改名修正完成單點修補、驗簽與 Android 安裝 `Success`；使用者確認個人頁 Threads 入口與貼文「都可以跳轉了」。此問題 **DEVICE PASS／CLOSED**，已完成裝置不需重跑腳本。
 
 2026-12-04 使用者回報，修正後的接續腳本已完成：
 
@@ -22,30 +26,30 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 | 項目 | 目前證據與狀態 |
 | --- | --- |
-| 目標成品 | IG 456.0.0.53.78 / build 386214534，Piko 3.12.0-dev.7；已核對上述 SHA-256 |
+| 目標成品 | IG 456.0.0.53.78 / build 386214534，Piko 3.12.0-dev.7 + Threads signer helper 修正；目前 SHA-256 為上述 `d3201f...` |
 | 覆蓋安裝 | DEVICE PASS：`pm install -r --user 0 -S SIZE -- -` 經管線執行，exit 0 且 Android 明確回報 Success |
 | 底欄設定 | DEVICE PASS：先前暫存 XML 已寫入 App preferences，腳本回報 `126024::12=enable` 已 APPLIED |
 | 資料處理 | 流程未解除安裝或清除 IG 資料；登入與資料內容未另外驗收 |
 | 浮動底欄 | DEVICE PASS：使用者已確認「底部有浮動欄位」；玻璃透明／模糊程度沒有另外確認 |
-| IG → Threads | ACTIVE REGRESSION：個人頁入口與貼文皆失敗；截圖為「抱歉！我們無法載入網站。」。同 key signer 單點候選已完成離線驗證，尚待手機執行 |
+| IG → Threads | DEVICE PASS／CLOSED：單點 signer helper 修正已安裝；使用者確認個人頁入口與貼文皆可跳轉 |
 | 其他日用項目 | Homecoming 相容性、其他 deep link 等未另外驗收 |
 | 完整單檔腳本 | 本次成功路徑為 0.1.1 修補 + 修正後接續安裝（與 0.3 相同）+ 0.1 的 flags 分支；未修改的 0.1.1 舊安裝分支不因此視為通過 |
 
-安裝、寫旗標與浮動底欄外觀已確認；下一個單點問題是 IG → Threads。詳見 [互跳 regression 紀錄](IG_Threads_Regression_20261204.md)。已取得同方向、相同訊息的 HushThreads #8 與 HushGram same-key signer 原始修法，不能仍停留在「錯誤原文未知」。
+安裝、寫旗標、浮動底欄外觀與 IG → Threads 的兩種入口皆已確認。詳見 [互跳 regression 結案紀錄](IG_Threads_Regression_20261204.md)；修法沿用 HushGram same-key signer 原理，實機結果已補齊。
 
-## IG → Threads 接續候選（不重跑 Piko）
+## IG → Threads 修法與接續腳本（已完成裝置不需重跑）
 
-已下載且執行過 0.1.2 的使用者，直接在 Runner 貼上 [原地修正指令](IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt)，無需重新下載。它把現有 loader 的 `hash` 名稱改為 `ig_sha256` 後接續執行；完整 payload／APK 校驗保持不變。mksh 的預設 `hash` alias 會優先於同名函式，先前 Linux `sh` 測試漏掉這個差異。
+本機成功路徑為 0.1.2 + [原地修正指令](IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt)：把現有 loader 的 `hash` 名稱改為 `ig_sha256`，沿用既有 payload；完整 payload／APK 校驗保持不變。mksh 的預設 `hash` alias 會優先於同名函式，先前 Linux `sh` 測試漏掉這個差異。此接續入口只供仍停在舊 hash guard 的裝置；本機已完成，不要再套用。
 
 全新入口為 `IG_Piko_ThreadsFix_v0.1.3.zip`，搭配 [整段執行指令](IG_Piko_ThreadsFix_v0.1.3_RUN.txt)。外層 SHA-256 `f1d4865d18b88e6ebbc5fae2bea1129e1d53ae865d3b4349d49383485685ca7c`，109,437 bytes；使用不同名的校驗函式。內層二進位 payload 與 0.1.2 逐位元組相同，沒有更改 Java／DEX 修法。入口仍先核對外層 ZIP、自動解壓並明確傳入 `IG_THREADS_PAYLOAD`。
 
-0.1.0 在舊下載成品 guard 就停止；0.1.1 和 0.1.2 均在工具 hash guard 停止，尚未修補／安裝。0.1.2 實機外層 ZIP SHA-256 正確、payload 為正確的 104,755 bytes，但兩項內層 `hash` 呼叫都回空值。已用實際 mksh R59c 重現「直接 sha256sum 正確、同名函式呼叫空值且 exit 0」；AOSP mksh 原始碼與 alias 優先順序測試也吻合。先前改 ZIP 未處理同名衝突；不能把這次錯誤歸因於使用者下載損壞。原地修正與 0.1.3 在實際 mksh／BusyBox ash／POSIX sh 載入測試均通過，實機互跳仍待驗收。
+歷史失敗：0.1.0 在舊下載成品 guard 停止；0.1.1 和未修正的 0.1.2 在工具 hash guard 停止，當時尚未修補／安裝。0.1.2 實機外層 ZIP SHA-256 正確、payload 為正確的 104,755 bytes，但兩項內層 `hash` 呼叫都回空值。已用實際 mksh R59c 重現「直接 sha256sum 正確、同名函式呼叫空值且 exit 0」；AOSP mksh 原始碼與 alias 優先順序測試也吻合。改名後實機 legacy 檔與 payload 完整 SHA-256 均吻合，安裝與兩種互跳入口均通過。0.1.3 與成功路徑的 Java payload 相同且通過離線 Shell 測試，但其整份封裝入口沒有另外在手機重跑。
 
 0.1.2 沿用 0.1.1 的 installed-source 路線：直接查詢 user 0 已安裝的 IG，複製為本次 snapshot、另存 Download 備份及 SHA-256。來源與已安裝檔案必須保持相同；再核對 IG 456.0.0.53.78 / build 386214534、雙方既有 build key、精確 Piko helper fingerprint、輸出驗簽與 ZIP 保留。舊 `65eab2...` 只作歷史資訊。此次沒有再改動 helper／DEX 修補邏輯；所有 preference／浮動底欄設定不改。
 
 腳本已內附原先核對過的 helper／ART bootstrap 與本 repo 公開追蹤的原 build key，不產生新 key，也不再要求某個日期的舊工作目錄。先搜尋、驗證並重用既有 JVM；若已清掉，才從已下載或已安裝的**原版 Morphe Manager 2.10.2 APK**重建 JVM（該階段 180 秒上限）。單點修補階段 300 秒上限；仍不重做 14 項完整 Piko 補丁。
 
-備份為 `Download/IG_Piko_ThreadsFix/<時間>/before_Instagram456_Piko.apk` 與 `before.sha256`。已解壓的 `run.sh --rollback` 會選最新備份；也可在其後指定備份完整路徑。恢復前仍核對 metadata、原 key、hash 和未加此候選的 Piko helper。實際 Threads 互跳仍為 DEVICE PENDING，不宣稱這次已在手機完成修復。
+本次備份為 `Download/IG_Piko_ThreadsFix/20261204_140312/before_Instagram456_Piko.apk` 與 `before.sha256`，hash 為上述 `65eab2...`。已解壓並修正過的 `run-mksh-fixed.sh --rollback` 可恢復備份；0.1.3 的 `run.sh --rollback` 亦有同一恢復分支。恢復前仍核對 metadata、原 key、hash 和原 Piko helper。恢復功能未另外於手機驗收，正常使用不需執行。
 
 ## 已解決的安裝問題與接續路徑
 
@@ -138,14 +142,14 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 
 原始 `arm64-v8a.zip.xz` 的 filter chain 為 ARM64 BCJ + LZMA2（32 MiB dictionary）及 CRC64。BusyBox 1.36.1 的 BCJ decoder 不含 ARM64 filter，會以 unsupported filter 拒絕有效資料。手機 BusyBox 的確切版本未採集，但錯誤與此相容性邊界一致。0.1.0 原測試只驗證桌面解壓，漏驗手機 bootstrap decoder。
 
-0.1.1 將完整解碼器編譯成 Android DEX 並內嵌於同一腳本，先由系統 ART 啟動，因此不需要先有 Java/JVM，也不依賴 BusyBox XZ 支援。已用**同一份原始 Manager APK**完整解開全部三個 XZ assets、核對全部四份結果 size/SHA-256，並補做 truncated stream / zip traversal / 錯誤 APK 拒絕檢查。2026-12-04 手機回報 ART bootstrap、arm64 JVM、全部 14 項修補與簽章驗證已通過；其後修正的接續安裝及 flag 寫入亦已通過，底欄外觀尚待回報。
+0.1.1 將完整解碼器編譯成 Android DEX 並內嵌於同一腳本，先由系統 ART 啟動，因此不需要先有 Java/JVM，也不依賴 BusyBox XZ 支援。已用**同一份原始 Manager APK**完整解開全部三個 XZ assets、核對全部四份結果 size/SHA-256，並補做 truncated stream / zip traversal / 錯誤 APK 拒絕檢查。2026-12-04 手機回報 ART bootstrap、arm64 JVM、全部 14 項修補與簽章驗證已通過；其後修正的接續安裝、flag 寫入與浮動底欄外觀亦已確認。
 
 ## 離線驗證範圍
 
 - 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
 - 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
 - shell 語法、內嵌 payload／helper／DEX 解碼與雜湊已檢查；0.1.1 新 bootstrap 已解出原始 Manager 全部 runtime assets，四份輸出均比對 SHA-256。
-- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證、修正後接續安裝（與 0.3 相同）、底欄 flag 寫入。使用者亦已確認浮動底欄出現；IG → Threads 跳轉會報錯，列為單點 active regression，尚未定位根因。
+- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證、修正後接續安裝（與 0.3 相同）、底欄 flag 寫入與浮動底欄外觀。其後 IG → Threads 的 signer helper 單點修正亦完成驗證／安裝，個人頁入口與貼文皆可跳轉，DEVICE PASS／CLOSED。
 
 ## 重建與測試
 
@@ -161,6 +165,6 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 - [Piko dev.7](https://github.com/crimera/piko/releases/tag/v3.12.0-dev.7)，補丁另由使用者原始 `.mpp` 讀取。
 - [Piko 固定 catalog](https://github.com/crimera/piko/blob/v3.12.0-dev.7/docs/mappings/piko_recommended_flags_v3.json) 與 [Instagram 原始證書](https://github.com/crimera/piko/blob/v3.12.0-dev.7/extensions/instagram/src/main/java/app/morphe/extension/instagram/utils/InstagramSignature.java)。catalog 為 Piko 原始資料，依其 GPL-3.0 授權及 NOTICE 使用。
 
-原本 `config.toml` 的 IG／Threads targets 和已驗證日用基線不因腳本產生而變更。
+原本 `config.toml` 的自動建置 targets 未在這次手機更新流程中改動；不能把它當作手機目前安裝版。V2329A 的最新日用基線以上方狀態表與根目錄 `IQOO12PRO_PATCH_STATUS.zh-TW.md` 為準。
 
 XZ bootstrap 來源：[XZ for Java](https://tukaani.org/xz/java.html)、[1.10 Maven artifact](https://repo.maven.apache.org/maven2/org/tukaani/xz/1.10/)、[BusyBox 1.36.1 BCJ decoder](https://github.com/mirror/busybox/blob/1_36_1/archival/libarchive/unxz/xz_dec_bcj.c)。XZ upstream 的 license 資料隨內嵌 payload 保存。

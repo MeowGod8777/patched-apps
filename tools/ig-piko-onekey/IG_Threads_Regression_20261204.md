@@ -2,7 +2,29 @@
 
 日期：2026-12-04（Asia/Taipei）
 
-## 實機結果
+狀態：**CLOSED／DEVICE PASS**。0.1.2 + mksh 原地改名修正已完成安裝，使用者確認 IG 的 Threads 個人頁入口與貼文「都可以跳轉了」。不代表另外驗收反向 Threads → IG 或未測入口。
+
+## 2026-12-04 14:03 實機結案
+
+成功路徑為已下載的 0.1.2 ZIP + `IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt`；沒有要求重新下載或重跑 14 項 Piko 補丁。Job：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。
+
+| 項目 | 實機證據 |
+| --- | --- |
+| mksh 改名後校驗 | legacy 0.1.1 檔 151,919 bytes、SHA-256 `cd8b72ce1f529ac7d5519dbc427ece22bca1e6a8128bb0bfdc5faf3564f86673`；binary payload 104,755 bytes、SHA-256 `01c0f208a32d57103ae696ad6ba4e47550ad407f66508d63f78bd3389afb3c8e` |
+| 來源與備份 | 已安裝 snapshot SHA-256 `65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055`；備份建立，`historical_hash_match=true` |
+| JVM | 找到並重用已驗證 cache，未重建 |
+| Threads 實際安裝版 | `com.instagram.barcelona`、434.0.0.41.74、build 510406907、minSdk 28、split=null；signer SHA-256 `7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c` |
+| DEX | `classes35.dex`；`SINGLE_HELPER_DEX_VERIFIED original_body=preserved classes_added=1` |
+| Archive／驗簽 | `ARCHIVE_VERIFIED unchanged_raw_entries=25825 stored_aligned=8242`；`THREADS_FIX_APK_VERIFIED` |
+| 新成品 SHA-256 | `d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3` |
+| 覆蓋安裝 | Android 回報 `Success`，腳本接續回報候選已安裝 |
+| 功能驗收 | 使用者確認先前失敗的個人頁 Threads 入口與貼文均可跳轉 |
+
+已保存新成品：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`。同目錄的 `before_Instagram456_Piko.apk` 與 `before.sha256` 是修正前備份。只紀錄使用者提供的公開建置摘要與結果；未上傳手機 APK 或取得完整 log 檔。
+
+這次實機通過涵蓋 mksh 改名接續、來源／peer／DEX／archive／簽章檢查、安裝和兩個 IG → Threads 入口。腳本不改 preference、Threads 或 App 資料；浮動底欄是先前已確認的功能。0.1.3 二進位 payload 與成功路徑相同，整份入口未額外重跑；rollback 和玻璃模糊程度未另行驗收。
+
+## 初次更新後的實機結果（修正前）
 
 - 環境：iQOO 12 Pro / V2329A，OriginOS 7 / Android 17；Shizuku Runner + 既有臨時 Root。
 - IG：456.0.0.53.78 / build 386214534，Piko 3.12.0-dev.7，沿用原公開 build key 與官方 package `com.instagram.android`。
@@ -13,7 +35,7 @@
 
 ## 舊紀錄與此次問題的界線
 
-`config.toml` 中 Threads 為 Chiggi、434.0.0.41.74、non-root APK，保留 `com.instagram.barcelona`、排除 app/package rename。此為既有 repository 基線，不是本輪重新採集的 Threads 安裝資訊。
+`config.toml` 中 Threads 為 Chiggi、434.0.0.41.74、non-root APK，保留 `com.instagram.barcelona`、排除 app/package rename。這是既有 repository 基線；本次成功工作另外實際讀取、驗簽了目前 Threads 434，詳細 metadata 見上表，並非只引用舊設定。
 
 2026-09 已結案的是「聊天 App → Threads」路由；這次是「新版 IG → Threads」。不能因同為 Threads 跳轉便重啟舊問題、推定有 clone package，或套用舊結論。
 
@@ -32,7 +54,7 @@
 
 [HushGram InstagramSignature.java](https://github.com/SysAdminDoc/HushGram/blob/ba0a3f1938027af9f1c853da519f8782a820e84e/extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/InstagramSignature.java) 已實作 same-key family signers：同 key 的 Threads 交回 Threads 的原始 Meta 證書，讓 IG 自己的 trust table 判斷；不同 key 或其他 package 走原路徑。此次候選只移植該原理到 Threads，不移植其他 provider、登入、Play 或外部瀏覽器 hooks。
 
-## 單點接續候選：0.1.2 原地修正／0.1.3
+## 單點接續修法：0.1.2 原地修正／0.1.3
 
 0.1.2 實機（`20261204_135341`）外層 SHA-256 與已發布 ZIP 完全一致；`LEGACY_011_BYTES=151919`、`PAYLOAD_BYTES=104755` 也正確，但兩項內層 digest 都為空字串。沒有進入 APK snapshot、修補或安裝，不能說使用者下載不完整。
 
@@ -42,7 +64,7 @@
 
 `tests/test_mksh_hash_collision.py` 取使用者指令的實際 sed 行改寫原 loader，再於實際 mksh R59c、BusyBox ash 1.35、POSIX sh 測試：原地修正版與 0.1.3 都接受正確二進位，拒絕截斷／損壞／缺少工具檔，完整保留 SHA 值。另將 stdin binary loader、installed snapshot／cache、pipe-only install gate 三組測試全部在 mksh 和 BusyBox ash 執行通過。測試二進位來自 Debian mksh 59c-43、busybox-static 1.35.0-4+deb12u1+b1 amd64 套件；測試可用 `IG_TEST_SHELL`、`MKSH_TEST_BIN`、`BUSYBOX_TEST_BIN` 指定執行檔。這是實際 Shell 的桌面回歸測試，不宣稱已在手機安裝候選。
 
-以下保留 0.1.0～0.1.2 的歷史記錄；目前互跳修法仍為 **DEVICE PENDING**。
+以下保留 0.1.0～0.1.2 的歷史失敗記錄；本機已完成改名接續與互跳驗收，不需重新套用。
 
 0.1.0 實機回報 `STOP: 先前已完成 APK 不在或 hash 不符。`，發生在任何修補或安裝之前。這行無法區分下載檔被移動／刪除或 bytes 不同；不能據此斷定已安裝 APK 已損毀。錯誤在腳本依賴舊下載成品，並非 Meta 互跳修法已被實機反證。
 
@@ -61,7 +83,7 @@
 5. 同一 DEX 加入一個類別。驗證舊方法 body／其他方法不變；ZIP 其他 entry 的原壓縮資料逐項 SHA-256 比對，保留原 signing-block metadata，以同一 Morphe signer 重簽。Stored native ZIP entry 對齊 16 KiB。
 6. 重驗 package/version/build、簽章與 archive 後，才用已實機通過的管線 + `-S SIZE -- -` 覆蓋安裝。單點修補階段 300 秒上限；與必要時重建 JVM 的 180 秒是分開的階段上限。
 
-將 ZIP 下載到 Download 後，在 Runner 執行 [0.1.2 完整指令](IG_Piko_ThreadsFix_v0.1.2_RUN.txt)，會自動解壓並執行，無需另一份下載檔。載入時列出 payload 的實際路徑／大小／SHA-256；若舊 0.1.1 檔案仍在，也記錄其公開檔案摘要供判斷傳遞差異。
+舊 [0.1.2 完整指令](IG_Piko_ThreadsFix_v0.1.2_RUN.txt) 保留供重現 hash alias 失敗；成功接續使用上文的 mksh 原地改名指令。全新來源尚未套用此修正時，可使用 0.1.3 ZIP／指令。已完成的本機不需重跑；重複修補會被原 helper fingerprint guard 拒絕。載入時列出 payload 的實際路徑／大小／SHA-256，並記錄仍存在的舊 0.1.1 檔案摘要。
 
 候選 APK、`before_Instagram456_Piko.apk` 備份、`before.sha256` 與紀錄：`/sdcard/Download/IG_Piko_ThreadsFix/<時間>/`。同腳本 `--rollback` 會尋找最新備份，亦可加指定完整備份路徑；恢復前核對檔案 hash、版本、原 key 與原 Piko helper。它只覆蓋 APK，不清資料。
 
@@ -75,8 +97,8 @@
 - 0.1.1 source regression：不存在舊下載檔仍能從 installed APK snapshot／備份；來源在複製時改動、snapshot 損壞、備份損壞、已安裝來源消失均拒絕。Java 的本次 digest guard 接受不同於歷史 hash 的一致 snapshot，並拒絕變動的來源／installed APK。另以真實先前 runtime assets 驗證不依賴日期的 cache 核對，host 改動會拒絕。
 - 0.1.1 配套：核對 payload 中的原 helper／bootstrap／公開 BKS hash，並加入 XZ for Java v1.10 的 upstream COPYING。原 ART bootstrap bytes 已於前一輪在此手機成功解壓；本輪測試的是相同 bytes 的封裝與來源選擇，沒有宣稱已在手機重新走 fallback。
 - 0.1.2 delivery regression：確認外層／內層 ZIP CRC、程式固定 LF、binary payload hash 與 Runner 指令的外層 hash。取實際 `load_payload` 函式透過 `sh -s` 執行（`$0` 不是程式檔），明確的 payload 路徑仍可正確載入；截斷、損壞、缺少 binary 檔案均拒絕，含空白路徑可用。移植到 ZIP 內的 installed snapshot／cache 與實際安裝函式測試也通過。
-- 舊 self-reader 的 CR 標記行及非程式 `$0` 兩種失敗模式已在本機重現；這是流程脆弱點的測試，不是手機實際根因判定。本環境沒有 BusyBox，相關 shell 測試不能包裝成手機端 BusyBox 驗收。
+- 舊 self-reader 的 CR 標記行及非程式 `$0` 兩種失敗模式已在本機重現；這是流程脆弱點的測試，不是本次手機實際根因。當時尚未安裝測試用 BusyBox；其後已用實際 mksh／BusyBox ash 補做回歸測試，手機則以改名後的 0.1.2 完成驗收。
 
-本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard，0.1.1／0.1.2 只到工具載入 guard；mksh 原地修正與 0.1.3 尚待手機執行，不能標記互跳修復成功。**
+本環境沒有使用者目前安裝的完整 IG 456；完整 IG 的驗證與修改在手機執行。**0.1.0、0.1.1 與未修正的 0.1.2 曾停在各 guard；改名後的 0.1.2 已在手機完成全部檢查、安裝及兩個互跳入口驗收。** 0.1.3 的相同二進位 payload 與桌面 Shell 測試不能等同於該整份入口另有手機驗收。
 
-狀態：浮動底欄 DEVICE PASS；同 key Threads 接續候選完成離線驗證，DEVICE PENDING。
+狀態：浮動底欄 DEVICE PASS；IG → Threads 個人頁入口與貼文跳轉 DEVICE PASS／CLOSED。

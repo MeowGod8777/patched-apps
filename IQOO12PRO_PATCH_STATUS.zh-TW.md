@@ -9,8 +9,9 @@
 目前 V2329A 已是 OriginOS 7 / Android 17，日常使用 Shizuku Runner 與既有臨時 Root。以下 OS6 裝置基線及 2026-09 結案項目為歷史紀錄，不代表手機仍停留在 OS6。
 
 - IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
-- **新增 active regression：IG → Threads 個人頁入口與貼文都失敗**；截圖確認「抱歉！我們無法載入網站。」。已對上 HushThreads #8 與 HushGram same-key signer 原始修法，但尚未取得本機候選執行結果。
-- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。0.1.0 因舊下載檔 guard 停止；0.1.1／0.1.2 因工具 hash guard 停止，均未修補／安裝。0.1.2 外層 ZIP／payload 大小正確、內層 digest 為空；已用實際 mksh 重現 `hash()` 撞預設 alias，直接 sha256sum 正確而同名函式呼叫空值。**目前可直接貼 `IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt` 原地改名接續，不需重下載；全新封裝為 0.1.3**。mksh／BusyBox ash／POSIX sh 皆通過改名後載入與損壞拒絕測試；snapshot／cache／安裝 gate 也於 mksh 和 ash 通過。Java payload 與 0.1.2 相同；保留資料與浮動底欄，**手機互跳仍 DEVICE PENDING**。
+- **IG → Threads 已修復，DEVICE PASS／CLOSED**：原本個人頁入口與貼文皆顯示「抱歉！我們無法載入網站。」；0.1.2 + mksh 原地改名接續於 `20261204_140312` 完成驗證、覆蓋安裝 `Success`，使用者確認兩種入口「都可以跳轉了」。Threads 實際讀取為 434.0.0.41.74 / build 510406907，與 IG 同 key；新成品 SHA-256 `d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3`。
+- 新版 self-signature helper 不等同於舊跨 Meta App trust patch；修法是在 `classes35.dex` 的 signer helper 前加入同 key Threads 原始 Meta 證書映射。實機驗證原方法 body 保留、只增加一類別，25,825 個原壓縮 entry 不變、8,242 個 stored entry 對齊，安裝後功能通過。腳本不改底欄 preference、Threads 或 App 資料。
+- 先前 0.1.1／0.1.2 的「下載不完整」實為 `hash()` 撞 mksh 預設 alias；改名後手機 legacy／payload SHA-256 均正確。**本機已完成，不需再執行腳本。** 0.1.3 是相同 payload 的重新封裝入口，已通過離線 mksh／ash 測試，未另外在手機重跑整份入口；不得把已結案功能退回 pending，也不得把這次成功擴張成未測的反向 Threads → IG。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 
