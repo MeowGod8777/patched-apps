@@ -5,7 +5,7 @@ import os
 import subprocess
 import tempfile
 
-source = (Path(__file__).resolve().parents[1] / 'IG_Piko_ResumeInstall_v0.2.sh').read_text()
+source = (Path(__file__).resolve().parents[1] / 'IG_Piko_ResumeInstall_v0.3.sh').read_text()
 start = source.index('INSTALL_STATUS=0\n')
 end = source.index('\necho "[IG Resume] Android', start)
 block = source[start:end].replace('/system/bin/pm', '"$3"')
@@ -22,7 +22,7 @@ for fd in (0, 1, 2):
     assert stat.S_ISFIFO(os.fstat(fd).st_mode), (fd, os.fstat(fd))
 assert os.fstat(1).st_ino == os.fstat(2).st_ino
 a = sys.argv[1:]
-assert a[:4] == ['install', '-r', '--user', '0'] and a[-1] == '-'
+assert a[:4] == ['install', '-r', '--user', '0'] and a[-2:] == ['--', '-']
 size = int(a[a.index('-S')+1])
 b = sys.stdin.buffer.read()
 assert len(b) == size

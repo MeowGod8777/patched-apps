@@ -14,17 +14,26 @@ Root `pm install -r <path>` 與隨後 uid 2000 Shell 串流安裝均回報 `cmd:
 
 **不要為了重試安裝而重新解壓和修補。0.1 接續版的強制 uid 2000 限制沒有足夠依據；那是腳本自行設定的 guard，不是 Android 要求。** 使用者降權後仍出現相同錯誤，已無法將失敗歸因於 Root 身分。
 
-`IG_Piko_ResumeInstall_v0.2.sh` 沿用已完成 APK，允許以 Root 安裝並完成底欄設定；保留已下載的 v0.1 腳本，只呼叫其 `--finish-flags` 分支（該分支在 uid 2000 guard 之前）。下載 0.2 到 Download 後執行：
+0.2 實機已越過原本 Binder 錯誤，進入 `PackageManagerShellCommand.makeInstallParams`，但出現 `IllegalArgumentException: Unknown option -`。原因是指令把 stdin 的 `-` 直接放在選項後，漏了結束選項解析的 `--`；這是腳本參數錯誤，並非新證據顯示 Root 或 APK 不相容。安裝尚未成功、flag 尚未套用。
+
+`IG_Piko_ResumeInstall_v0.3.sh` 只在 0.2 安裝參數增加 `--`，完整安裝指令為 `pm install -r --user 0 -S SIZE -- -`。仍沿用既有 APK 與 v0.1 的 `--finish-flags` 分支，不重跑解壓或修補。已下載 0.2 的使用者不需再下載，可在 Runner 直接修正副本並執行：
 
 ```sh
-su -c 'sh /sdcard/Download/IG_Piko_ResumeInstall_v0.2.sh'
+su -c '
+sed "s/ - 2>/ -- - 2>/" /sdcard/Download/IG_Piko_ResumeInstall_v0.2.sh > /data/local/tmp/IG_Piko_ResumeInstall_fixed.sh &&
+sh /data/local/tmp/IG_Piko_ResumeInstall_fixed.sh
+'
 ```
 
-0.2 仍先核對上述成品 hash；安裝時用 `OUTPUT=$(cat APK | pm install -r --user 0 -S SIZE - 2>&1)`，讓 `pm` 的 stdin/stdout/stderr 全部接管線，取得結果後才由 Shell 寫紀錄檔，不將 Download 的 log descriptor 或 Runner 的終端 descriptor 交給系統服務。Android 同時回報 exit 0 和獨立的 Success 行後，才以既有臨時 Root 套用先前的單一底欄 flag。全程不解除安裝、不清資料、不重跑 patcher。
+也可直接下載 0.3 至 Download，執行 `su -c 'sh /sdcard/Download/IG_Piko_ResumeInstall_v0.3.sh'`；保留已下載的 v0.1 接續腳本供底欄設定使用。
+
+0.3 仍先核對上述成品 hash；安裝時用 `OUTPUT=$(cat APK | pm install -r --user 0 -S SIZE -- - 2>&1)`，讓 `pm` 的 stdin/stdout/stderr 全部接管線，取得結果後才由 Shell 寫紀錄檔。Android 同時回報 exit 0 和獨立的 Success 行後，才以既有臨時 Root 套用先前的單一底欄 flag。全程不解除安裝、不清資料、不重跑 patcher。
 
 AOSP `cmd.cpp` 在 `IBinder::shellCommand` 中同時傳入 in/out/err，該交易失敗時才輸出本次錯誤。前兩條安裝路徑均直接將 stdout/stderr 導向 Download log；這是兩者未因換 UID 而改變的共通點，但目前**尚無手機端 AVC／Binder 紀錄證明這就是根因**。可比對 [AOSP cmd.cpp](https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/cmds/cmd/cmd.cpp) 與 [APatch 原始回報 #1324](https://github.com/bmax121/APatch/issues/1324) 的相同錯誤及 stdio 差異；後者是其他裝置的重現，不能代替 V2329A 實測。
 
-已驗證 0.2 shell 語法；測試在呼叫端 stdout/stderr 接一般檔案時，實際安裝 pipeline 的 fd 0/1/2 仍全為管線、stderr 被捕捉、APK 位元組完整、含空白路徑可用，並拒絕非零 exit 的假 Success 和 exit 0 的 Failure。這是離線測試，Android 安裝與底欄視覺仍為 DEVICE PENDING。若需直接完成安裝，也可用檔案管理器點上述已完成 APK，交給前景系統安裝器更新，再到 Piko 設定開啟 Floating tab bar。
+前次測試只驗證管線與 byte sink，漏驗 Android 參數解析，無法代表安裝指令有效。此次加入原始 [AOSP BasicShellCommandHandler](https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/refs/heads/main/java/com/android/modules/utils/BasicShellCommandHandler.java)（blob `32e6f792ad886aa348d4902c5fd402b3580d0007`），編譯完整原始類別、只替換 Binder/Log 外部依賴。取腳本實際 argv 驗證：0.2 可重現 `Unknown option -`，0.3 在 `--` 後留下位置參數 `-`。`PackageManagerShellCommand.doRunInstall` 將該值視為 stdin；此處並未模擬或驗收 Android PackageManager 安裝本身。
+
+另驗證修正副本與 0.3 逐位元組相同、shell 語法，以及 fd 0/1/2 全為管線、stderr 捕捉、APK 位元組完整、含空白路徑、拒絕非零 exit 的假 Success 和 exit 0 的 Failure。Android 安裝與底欄視覺仍為 DEVICE PENDING。亦可用檔案管理器點上述已完成 APK，交給前景系統安裝器更新，再到 Piko 設定開啟 Floating tab bar。
 
 ## 下載與執行
 
@@ -93,7 +102,7 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 - 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
 - 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
 - shell 語法、內嵌 payload／helper／DEX 解碼與雜湊已檢查；0.1.1 新 bootstrap 已解出原始 Manager 全部 runtime assets，四份輸出均比對 SHA-256。
-- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證；Root 和 Shell 安裝均失敗。0.2 的 stdio 管線修正尚待實機回報，底欄外觀未驗收；不得把完整流程標記為 DEVICE PASS。
+- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證；0.2 管線路徑已進入 PackageManager 參數解析，但因缺少 `--` 停止。0.3 參數修正尚待實機回報，安裝／底欄未驗收；不得把完整流程標記為 DEVICE PASS。
 
 ## 重建與測試
 
