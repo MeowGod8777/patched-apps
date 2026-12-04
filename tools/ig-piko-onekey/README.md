@@ -51,6 +51,14 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 本次備份為 `Download/IG_Piko_ThreadsFix/20261204_140312/before_Instagram456_Piko.apk` 與 `before.sha256`，hash 為上述 `65eab2...`。已解壓並修正過的 `run-mksh-fixed.sh --rollback` 可恢復備份；0.1.3 的 `run.sh --rollback` 亦有同一恢復分支。恢復前仍核對 metadata、原 key、hash 和原 Piko helper。恢復功能未另外於手機驗收，正常使用不需執行。
 
+## 更新後清理
+
+`IG_Piko_Cleanup_20261204.sh`／`IG_Piko_Cleanup_20261204_RUN.txt` 只清除這次 2026-12-04 的 IG 工作目錄、JVM cache、失敗輸出與已知版本的 OneKey／Resume／ThreadsFix 腳本及封包。先檢查工作鎖和成功 APK 的完整 SHA-256；檢查失敗就不清理。
+
+保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**目前只提供指令，尚未取得手機清理結果。** 若決定接著更新 Threads，先使用現有 JVM 完成建置，再清理。
+
+Threads 更新選項見 [2026-12-04 版本評估](Threads_Update_Assessment_20261204.md)；現在手機仍是已驗收的 Chiggi／Threads 434。
+
 ## 已解決的安裝問題與接續路徑
 
 以下保留失敗與修正過程供重現；不是目前仍待安裝的狀態。
