@@ -26,10 +26,12 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 | 覆蓋安裝 | DEVICE PASS：`pm install -r --user 0 -S SIZE -- -` 經管線執行，exit 0 且 Android 明確回報 Success |
 | 底欄設定 | DEVICE PASS：先前暫存 XML 已寫入 App preferences，腳本回報 `126024::12=enable` 已 APPLIED |
 | 資料處理 | 流程未解除安裝或清除 IG 資料；登入與資料內容未另外驗收 |
-| 實際畫面／日用 | 尚未回報；浮動底欄、玻璃透明／模糊、Homecoming 相容性及 deep link 不可標為已通過 |
+| 浮動底欄 | DEVICE PASS：使用者已確認「底部有浮動欄位」；玻璃透明／模糊程度沒有另外確認 |
+| IG → Threads | ACTIVE REGRESSION：使用者回報無法直接跳轉，並確認顯示錯誤訊息；完整錯誤文字／log 尚待補齊 |
+| 其他日用項目 | Homecoming 相容性、其他 deep link 等未另外驗收 |
 | 完整單檔腳本 | 本次成功路徑為 0.1.1 修補 + 修正後接續安裝（與 0.3 相同）+ 0.1 的 flags 分支；未修改的 0.1.1 舊安裝分支不因此視為通過 |
 
-安裝與寫旗標已完成，請勿為了重試而重新執行建置或安裝。下一步只需開啟 IG 觀察底欄。
+安裝、寫旗標與浮動底欄外觀已確認；下一個單點問題是 IG → Threads。詳見 [互跳 regression 紀錄](IG_Threads_Regression_20261204.md)。不要為此重跑完整修補或恢復舊版本，先取得錯誤原文以區分 App 信任檢查、Activity／URI 路由和其他原因。
 
 ## 已解決的安裝問題與接續路徑
 
@@ -104,7 +106,7 @@ su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.1.sh'
 ## Patch 遷移
 
 保留 R8 原功能的 11 項仍存在補丁，加上 Add settings、Unlock developer options、Recommended flags，共 14 項；未選 Clone。
-上游已移除的 Unlock Plus benefits 不再選取。原 Validate links 的新版遷移由 Add settings 依賴的 originalSignersPatch 處理，仍需真機確認 deep link。
+上游已移除的 Unlock Plus benefits 不再選取。**修正先前的遷移判斷：`originalSignersPatch` 不是舊 `Validate links` 的完整跨 App 替代。** 新版 helper 僅在 `PackageInfo.applicationInfo.uid == Process.myUid()` 且 package 一致時回傳 IG 原始證書；其他 App（包括一般獨立 UID 的 Threads）回傳 null。舊 helper 則對包括 `com.instagram.barcelona` 在內的 Meta package 名單處理 AppIdentity trust。這是已確認的原始碼差異，尚未證明就是本機跳轉錯誤的觸發路徑；不得將依賴存在或 14 項 patch 成功等同於跨 App 跳轉通過。
 
 ## 簽章相容性
 
@@ -129,7 +131,7 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 - 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
 - 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
 - shell 語法、內嵌 payload／helper／DEX 解碼與雜湊已檢查；0.1.1 新 bootstrap 已解出原始 Manager 全部 runtime assets，四份輸出均比對 SHA-256。
-- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證；修正後接續安裝（與 0.3 相同）及底欄 flag 寫入已 DEVICE PASS。底欄實際外觀與日用狀態未驗收，不得以安裝 Success 代替視覺／日用驗收。
+- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證、修正後接續安裝（與 0.3 相同）、底欄 flag 寫入。使用者亦已確認浮動底欄出現；IG → Threads 跳轉會報錯，列為單點 active regression，尚未定位根因。
 
 ## 重建與測試
 

@@ -1,10 +1,20 @@
-# iQOO 12 Pro / OriginOS 6 修補狀態
+# iQOO 12 Pro App 修補狀態
 
-更新：2026-09-04 12:05 +08:00
+更新：2026-12-04（Asia/Taipei）
 
 這份文件是 `iQOO 12 Pro / V2329A / PD2329` 日用 App / non-root 修補的目前 source of truth。詳細反編譯、A/B、build 與 runtime 證據保留在各專項文件；本檔只保留目前可執行結論與是否仍需投入。
 
-## 裝置基線
+## 2026-12-04：OriginOS 7 的 IG 更新與 Threads 跳轉
+
+目前 V2329A 已是 OriginOS 7 / Android 17，日常使用 Shizuku Runner 與既有臨時 Root。以下 OS6 裝置基線及 2026-09 結案項目為歷史紀錄，不代表手機仍停留在 OS6。
+
+- IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
+- **新增 active regression：IG → Threads 會顯示錯誤訊息**，完整錯誤原文／runtime 原因待確認。
+- 新版 self-signature helper 不等同於舊跨 Meta App trust patch；已有原始碼 scope 差異證據，尚未證明就是本機根因。
+- 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
+- 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
+
+## 2026-09-04 裝置基線（歷史）
 
 ```text
 Device: iQOO 12 Pro / V2329A / PD2329
@@ -19,7 +29,7 @@ Shell 操作工具: Runner
 
 ---
 
-# 當前總結
+# 2026-09-04 總結（歷史）
 
 截至 2026-09-04，iQOO 12 Pro 的 `patched-apps` / non-root App 修補主線已基本清空。
 
@@ -154,10 +164,10 @@ Runtime-success checkpoint：
 
 ---
 
-# 目前 backlog
+# 2026-09-04 backlog（歷史，不含上述新 regression）
 
 ```text
-Active iQOO 12 Pro patched-apps backlog: none
+Historical iQOO 12 Pro patched-apps backlog as of 2026-09-04: none
 ```
 
 若未來出現新問題，先確認是否屬：
@@ -179,3 +189,4 @@ Active iQOO 12 Pro patched-apps backlog: none
 - Runner 是 V2329A shell 執行工具。
 - 新 patch 優先維持 single-variable / narrow hypothesis；避免一次改多層導致不可歸因。
 - 對候選修補先看日用價值，不因公開存在方案就自動納入。
+
