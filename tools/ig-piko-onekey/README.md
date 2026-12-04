@@ -35,15 +35,17 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 ## IG → Threads 接續候選（不重跑 Piko）
 
-下載本目錄 `IG_Piko_ThreadsFix_v0.1.0.sh` 到 Download，Runner 執行：
+使用新版 `IG_Piko_ThreadsFix_v0.1.1.sh`。0.1.0 實機在舊下載成品核對就停止，沒有執行修補或安裝；那個固定路徑／hash 前提已撤回。下載 0.1.1 到 Download，Runner 執行：
 
 ```sh
-su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.0.sh'
+su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.1.sh'
 ```
 
-腳本重用先前已解開的 JVM 與既有成品，只對 Piko 的 signer helper 加入精確 Threads package／既有同 key 處理；保留 IG 自身原邏輯、其他 archive entries、原 key 與所有 preference，原生浮動底欄設定不改。雙方 key、已安裝 IG hash、方法形狀、輸出驗簽或封裝不符就停止。準備階段最長 300 秒；不動 Threads、不清資料、不卸載、不重開機。實機互跳仍是 DEVICE PENDING。
+0.1.1 直接查詢 user 0 已安裝的 IG，複製為本次 snapshot、另存 Download 備份及 SHA-256。來源與已安裝檔案必須保持相同；再核對 IG 456.0.0.53.78 / build 386214534、雙方既有 build key、精確 Piko helper fingerprint、輸出驗簽與 ZIP 保留。舊 `65eab2...` 只作歷史資訊，不再作為任意來源檔必須相同的條件。只加原本已完成離線驗證的 same-key Threads helper；所有 preference／浮動底欄設定不改。
 
-此腳本只適用這次固定 IG 成品與尚未清掉的原工作目錄。執行後開 IG 再點相同 Threads 貼文／入口；目前不宣稱原網站錯誤已在此手機修好。若需恢復原 IG 456，使用同腳本 `--rollback`，保留資料與 preference。
+腳本已內附原先核對過的 helper／ART bootstrap 與本 repo 公開追蹤的原 build key，不產生新 key，也不再要求某個日期的舊工作目錄。先搜尋、驗證並重用既有 JVM；若已清掉，才從已下載或已安裝的**原版 Morphe Manager 2.10.2 APK**重建 JVM（該階段 180 秒上限）。單點修補階段 300 秒上限；仍不重做 14 項完整 Piko 補丁。
+
+備份為 `Download/IG_Piko_ThreadsFix/<時間>/before_Instagram456_Piko.apk` 與 `before.sha256`。同腳本 `--rollback` 會選最新備份；也可在其後指定備份完整路徑。恢復前仍核對 metadata、原 key、hash 和未加此候選的 Piko helper。實際 Threads 互跳仍為 DEVICE PENDING，不宣稱這次已在手機完成修復。
 
 ## 已解決的安裝問題與接續路徑
 

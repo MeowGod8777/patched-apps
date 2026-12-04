@@ -10,7 +10,7 @@
 
 - IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
 - **新增 active regression：IG → Threads 個人頁入口與貼文都失敗**；截圖確認「抱歉！我們無法載入網站。」。已對上 HushThreads #8 與 HushGram same-key signer 原始修法，但尚未取得本機候選執行結果。
-- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。已完成 `IG_Piko_ThreadsFix_v0.1.0.sh` 單點候選：沿用原 APK/JVM，只補 IG 的精確同 key Threads 證書處理；不改底欄 preference、不動 Threads、不重跑完整 Piko。18 項 helper 測試、真實 dev.7 DEX 修改驗證、原 key 封裝／驗簽與 shell gate 測試通過；**DEVICE PENDING**。
+- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。0.1.0 因舊下載檔 guard 停止，未修補／安裝。已改成 `IG_Piko_ThreadsFix_v0.1.1.sh`：從已安裝 IG snapshot／備份，保留版本／原 key／Piko helper 驗證；JVM 可重用，遺失時從原版 Manager 2.10.2 重建。仍只補精確同 key Threads 證書處理，不改底欄 preference、不動 Threads、不重跑完整 Piko。原 18 項 helper、真實 DEX／封裝驗證及新 installed-source／cache／payload／安裝 gate 測試通過；**0.1.1 DEVICE PENDING**。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 

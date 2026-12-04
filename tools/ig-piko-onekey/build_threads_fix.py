@@ -3,6 +3,7 @@ from pathlib import Path
 import base64,hashlib,subprocess,zipfile
 
 ROOT=Path(__file__).resolve().parent
+VERSION='0.1.1'
 BUILD=ROOT/'threads-fix-build'
 BUILD.mkdir(exist_ok=True)
 def run(*args):
@@ -34,15 +35,16 @@ with zipfile.ZipFile(BUILD/'extension.dex.jar') as z:
 run('java','-m','jdk.compiler/com.sun.tools.javac.Main','-source','17','-target','17','-cp','vendor/host.jar:helper.jar','-d',str(BUILD/'cli'),'src/IGThreadsFix.java')
 fp=subprocess.check_output(['java','-cp',str(BUILD/'cli')+':helper.jar:vendor/host.jar','IGThreadsFix','fingerprint','vendor/patches-3.12.0-dev.7.mpp'],cwd=ROOT,text=True).strip()
 assert len(fp)==64
-notice='''IG Threads follow-up candidate 0.1.0, GPL-3.0.
+notice='''IG Threads follow-up candidate 0.1.1, GPL-3.0.
 Same-key mapping and Threads certificate adapted from SysAdminDoc/HushGram
 ba0a3f1938027af9f1c853da519f8782a820e84e, InstagramSignature.java.
 Original source credits Andrew Liang and Hushfacebook/HushGram contributors.
 Source: https://github.com/SysAdminDoc/HushGram/blob/ba0a3f1938027af9f1c853da519f8782a820e84e/extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/InstagramSignature.java
 Adaptation scope: exact Threads package and existing public repository build key;
 existing Piko self-signature handling remains unchanged.
-This payload contains no Android stubs or signing key. The existing public build key
-is read through the user's previously verified IG OneKey helper.
+The payload includes the previously verified OneKey helper/ART bootstrap and the
+repository's intentionally public build keystore. No new signing key is generated.
+Compile-only Android/Utils stubs are not shipped.
 '''
 (BUILD/'NOTICE.txt').write_text(notice)
 jar=BUILD/'threads-fix.jar'
@@ -51,10 +53,25 @@ with zipfile.ZipFile(jar,'w',compression=zipfile.ZIP_DEFLATED) as z:
     entries += [(p.relative_to(BUILD/'cli').as_posix(),p.read_bytes()) for p in sorted((BUILD/'cli').rglob('*.class'))]
     for name,data in entries:
         i=zipfile.ZipInfo(name,(2026,12,4,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,data)
-data=jar.read_bytes();sha=hashlib.sha256(data).hexdigest()
+components={'threads-fix.jar':jar.read_bytes(),'helper.jar':(ROOT/'helper.jar').read_bytes(),
+            'bootstrap.dex.jar':(ROOT/'bootstrap.dex.jar').read_bytes(),'ks.keystore':(ROOT/'vendor/ks.keystore').read_bytes(),
+            'NOTICE.txt':notice.encode(),'licenses/xz-java/COPYING':(ROOT/'resources/xz-java-1.10.COPYING').read_bytes()}
+with zipfile.ZipFile(ROOT/'vendor/xz-1.10.jar') as xz:
+    for name in xz.namelist():
+        if not name.endswith('/') and any(k in name.upper() for k in ('LICENSE','COPYING','NOTICE')):
+            components['licenses/xz-java/'+name]=xz.read(name)
+expected={'helper.jar':'43ea7f5c4bc1e6f74395c11cffc3a7c8caf13bf58338bc5d7c6b85c37cc4f0dc',
+          'bootstrap.dex.jar':'4df4e15ebdcd4622ed9c793aeec9b15237c216b142aa88b621e6ac9395217624',
+          'ks.keystore':'a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551'}
+for name,digest in expected.items(): assert hashlib.sha256(components[name]).hexdigest()==digest,name
+package=BUILD/'followup-payload.zip'
+with zipfile.ZipFile(package,'w',compression=zipfile.ZIP_DEFLATED) as z:
+    for name,b in components.items():
+        i=zipfile.ZipInfo(name,(2026,12,4,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,b)
+data=package.read_bytes();sha=hashlib.sha256(data).hexdigest()
 template=(ROOT/'src/IG_Piko_ThreadsFix.sh.in').read_text()
-script=template.replace('@PAYLOAD_SHA@',sha)+base64.encodebytes(data).decode()
-out=ROOT/'IG_Piko_ThreadsFix_v0.1.0.sh';out.write_text(script)
+script=template.replace('@PAYLOAD_SHA@',sha).replace('@FIX_SHA@',hashlib.sha256(components['threads-fix.jar']).hexdigest())+base64.encodebytes(data).decode()
+out=ROOT/f'IG_Piko_ThreadsFix_v{VERSION}.sh';out.write_text(script)
 run('sh','-n',str(out))
 print('PAYLOAD_SHA256',sha,'ORIGINAL_METHOD_FP',fp)
 print('OUTPUT',out,'BYTES',out.stat().st_size,'SHA256',hashlib.sha256(out.read_bytes()).hexdigest())

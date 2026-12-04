@@ -21,7 +21,7 @@ import java.util.zip.*;
 
 /** Patch only the Piko signer helper in the known, already-patched IG artifact. */
 public final class IGThreadsFix {
-    static final String BASE_SHA = "65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055";
+    static final String HISTORICAL_SHA = "65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055";
     static final String KEY_SHA = "7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c";
     static final String ORIGINAL = "Lapp/morphe/extension/instagram/utils/InstagramSignature;";
     static final String ADDED = "Lapp/morphe/extension/instagram/utils/IGThreadsTrust;";
@@ -161,6 +161,31 @@ public final class IGThreadsFix {
     static String hashStream(InputStream in) throws Exception {
         try(in){MessageDigest d=MessageDigest.getInstance("SHA-256");byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)d.update(b,0,n);return HexFormat.of().formatHex(d.digest());}
     }
+    static void requireSnapshot(Path input, Path installed, String expected) throws Exception {
+        if (!expected.matches("[0-9a-f]{64}") || !expected.equals(IGOneKey.sha(input))
+            || !expected.equals(IGOneKey.sha(installed)))
+            throw new IOException("Installed IG differs from this run's snapshot; refusing to overwrite it");
+    }
+    static void verifyBeforeApk(Path input, String expected) throws Exception {
+        requireSnapshot(input,input,expected);
+        if(!IGOneKey.matches(IGOneKey.metadata(input)) || !Set.of(KEY_SHA).equals(IGOneKey.signers(input)))
+            throw new IOException("Backup package/version/build/signature differs");
+        String expectedMethod=new String(resource("original-signers.fp"),StandardCharsets.UTF_8).trim();
+        int found=0;
+        try(ZipFile z=new ZipFile(input.toFile())){
+            for(ZipEntry e:Collections.list(z.entries())) if(e.getName().matches("classes([0-9]+)?\\.dex")){
+                for(ClassDef c:dex(z.getInputStream(e).readAllBytes()).getClasses()){
+                    if(c.getType().equals(ADDED))throw new IOException("Backup contains the follow-up fix, not the original baseline");
+                    if(target(c)){
+                        if(!fingerprint(method(c),0).equals(expectedMethod))throw new IOException("Backup Piko helper fingerprint differs");
+                        found++;
+                    }
+                }
+            }
+        }
+        if(found!=1)throw new IOException("Backup does not have the expected Piko helper");
+        System.out.println("ROLLBACK_APK_VERIFIED "+expected);
+    }
     static void verifyArchive(Path input,Path output,String changedName,byte[] changed) throws Exception {
         try(ArchiveFile a=new ArchiveFile(input.toFile()); ArchiveFile b=new ArchiveFile(output.toFile());
             ZipFile z=new ZipFile(output.toFile())) {
@@ -198,9 +223,12 @@ public final class IGThreadsFix {
                 System.out.println(fingerprint(method(c),0));
             }return;
         }
-        if(a.length!=6||!a[0].equals("apply"))throw new IllegalArgumentException("apply input installed threads work keystore");
+        if(a.length==3&&a[0].equals("rollback-check")){verifyBeforeApk(Path.of(a[1]),a[2]);return;}
+        if(a.length!=7||!a[0].equals("apply"))throw new IllegalArgumentException("apply input installed threads work keystore snapshot-sha256");
         Path input=Path.of(a[1]), installed=Path.of(a[2]), threads=Path.of(a[3]), work=Path.of(a[4]), key=Path.of(a[5]);
-        if(!BASE_SHA.equals(IGOneKey.sha(input))||!BASE_SHA.equals(IGOneKey.sha(installed)))throw new IOException("IG changed from the verified base; refusing to overwrite it");
+        String snapshotSha=a[6];
+        requireSnapshot(input,installed,snapshotSha);
+        System.out.println("INSTALLED_SNAPSHOT_VERIFIED "+snapshotSha+" historical_hash_match="+HISTORICAL_SHA.equals(snapshotSha));
         if(!IGOneKey.matches(IGOneKey.metadata(input))||!IGOneKey.matches(IGOneKey.metadata(installed)))throw new IOException("IG metadata differs");
         Map<String,Object> peerMetadata=IGOneKey.metadata(threads);
         if(!"com.instagram.barcelona".equals(peerMetadata.get("package")))throw new IOException("Threads package differs");
@@ -230,7 +258,7 @@ public final class IGThreadsFix {
         byte[] patched=patchDex(originalDex,payload,expectedMethod,work.resolve("patched.dex"));
         Path unsigned=work.resolve("unsigned.apk"),signed=work.resolve("Instagram_456_Piko_ThreadsFix_v0.1.apk");
         archive(input,unsigned,changedName,patched);
-        if(!BASE_SHA.equals(IGOneKey.sha(installed)))throw new IOException("Installed IG changed while preparing");
+        requireSnapshot(input,installed,snapshotSha);
         ApkSigner.INSTANCE.newApkSigner("andrewliang",pair).signApk(unsigned.toFile(),signed.toFile(),28);
         if(!IGOneKey.matches(IGOneKey.metadata(signed))||!expected.equals(IGOneKey.signers(signed)))throw new IOException("Signed APK verification failed");
         verifyArchive(input,signed,changedName,patched);

@@ -3,11 +3,18 @@ from pathlib import Path
 import base64, hashlib, os, subprocess, tempfile, zipfile, io, re
 
 root=Path(__file__).resolve().parents[1]
-source=(root/'IG_Piko_ThreadsFix_v0.1.0.sh').read_text()
+source=(root/'IG_Piko_ThreadsFix_v0.1.1.sh').read_text()
 payload=base64.b64decode(source.split('\n__IG_THREADS_PAYLOAD_BASE64__\n',1)[1])
 expected=re.search(r'^PAYLOAD_SHA=(\w+)$',source,re.M).group(1)
 assert hashlib.sha256(payload).hexdigest()==expected
-with zipfile.ZipFile(io.BytesIO(payload)) as z:
+with zipfile.ZipFile(io.BytesIO(payload)) as package:
+    for name,sha in {'helper.jar':'43ea7f5c4bc1e6f74395c11cffc3a7c8caf13bf58338bc5d7c6b85c37cc4f0dc',
+                     'bootstrap.dex.jar':'4df4e15ebdcd4622ed9c793aeec9b15237c216b142aa88b621e6ac9395217624',
+                     'ks.keystore':'a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551'}.items():
+        assert hashlib.sha256(package.read(name)).hexdigest()==sha
+    assert any(n.startswith('licenses/xz-java/') for n in package.namelist())
+    core=package.read('threads-fix.jar')
+with zipfile.ZipFile(io.BytesIO(core)) as z:
     assert all(not n.startswith(('android/','app/morphe/extension/shared/')) for n in z.namelist())
     assert 'threads-trust.dex' in z.namelist() and 'original-signers.fp' in z.namelist()
 start=source.index('install_apk() {\n')
@@ -42,3 +49,4 @@ sys.exit(1 if mode in ('fail','false_success') else 0)
         assert 'diagnostic stderr' in (p/'install.log').read_text()
         print('PASS actual install function:',mode,'exact bytes, -- delimiter, pipe descriptors and result gate')
 print('PASS embedded payload hash and no Android/Utils stub classes packaged')
+print('PASS original OneKey helper, ART bootstrap and public key hashes; XZ notices included')

@@ -32,24 +32,26 @@
 
 [HushGram InstagramSignature.java](https://github.com/SysAdminDoc/HushGram/blob/ba0a3f1938027af9f1c853da519f8782a820e84e/extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/InstagramSignature.java) 已實作 same-key family signers：同 key 的 Threads 交回 Threads 的原始 Meta 證書，讓 IG 自己的 trust table 判斷；不同 key 或其他 package 走原路徑。此次候選只移植該原理到 Threads，不移植其他 provider、登入、Play 或外部瀏覽器 hooks。
 
-## 單點接續候選 0.1.0
+## 單點接續候選 0.1.1
 
-入口：`IG_Piko_ThreadsFix_v0.1.0.sh`。保留目前版本、package、原簽章 key 與 App 資料；不寫任何 IG preference、不動 Threads、不裝 Root/LSP 模組，不重開機，也不重新跑完整 Piko。
+0.1.0 實機回報 `STOP: 先前已完成 APK 不在或 hash 不符。`，發生在任何修補或安裝之前。這行無法區分下載檔被移動／刪除或 bytes 不同；不能據此斷定已安裝 APK 已損毀。錯誤在腳本依賴舊下載成品，並非 Meta 互跳修法已被實機反證。
 
-1. 僅接受本次已完成 APK 與目前安裝 IG 皆符合上述固定 SHA-256。Threads 必須保留 `com.instagram.barcelona`，實際 APK 與 IG 都驗證為既有 build key。不同 key 會停止並列出 peer metadata／公開證書摘要。
-2. 重用先前工作目錄中已驗證的 Morphe JVM；核對 launcher、modules、host、舊 helper hash，不重新解 XZ 或下載引擎。
+目前入口：`IG_Piko_ThreadsFix_v0.1.1.sh`。保留目前版本、package、原簽章 key 與 App 資料；不寫任何 IG preference、不動 Threads、不裝 Root/LSP 模組，不重開機，也不重新跑完整 Piko。
+
+1. 直接查詢 user 0 的目前 IG APK，建立私有 snapshot、Download 備份與本次 SHA-256。metadata 必須是 IG 456.0.0.53.78 / 386214534、無 split；雙方 APK 都必須驗證為既有 build key。來源／已安裝 APK 於修補期間變動就停止；安裝前重新查詢實際 package path，避免只核對已過時的路徑。舊固定成品 hash 改為歷史資訊，沒有略過 metadata、簽章或 helper 檢查。
+2. 內附 byte-identical 的原 OneKey helper、ART bootstrap 與原公開 BKS key。可重用任意日期、核對過 launcher/modules/host 的 JVM cache；沒有才從已下載／已安裝的原版 Morphe Manager 2.10.2 APK 重建，180 秒上限。此路徑不需要舊 Download APK、舊日期工作目錄或 Piko `.mpp`。
 3. 以真實 dev.7 `.mpe` 得到原始 `InstagramSignature.originalSigners` 方法 fingerprint：`5232e611e8641f71ffb7980e5f88f93e459d89f8f608788b89c7c94824d406d6`。目標 APK 方法不符就停止。
 4. 只在該方法前加四條 DEX 指令呼叫新 helper；helper 只對精確 Threads package 處理。它從 PackageManager 重新讀雙方目前的 SigningInfo、確認獨立 UID 與固定 build key；吻合才交回 SHA-256 `5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432` 的原始 Threads 證書。IG 自己、其他 App 或資料不足一律保留原 Piko/native 邏輯。
 5. 同一 DEX 加入一個類別。驗證舊方法 body／其他方法不變；ZIP 其他 entry 的原壓縮資料逐項 SHA-256 比對，保留原 signing-block metadata，以同一 Morphe signer 重簽。Stored native ZIP entry 對齊 16 KiB。
-6. 重驗 package/version/build、簽章與 archive 後，才用已實機通過的管線 + `-S SIZE -- -` 覆蓋安裝。準備階段 300 秒上限，超過就停止且尚未安裝。
+6. 重驗 package/version/build、簽章與 archive 後，才用已實機通過的管線 + `-S SIZE -- -` 覆蓋安裝。單點修補階段 300 秒上限；與必要時重建 JVM 的 180 秒是分開的階段上限。
 
 下載到 Download 後，在 Shizuku Runner：
 
 ```sh
-su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.0.sh'
+su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.1.sh'
 ```
 
-候選 APK 與紀錄：`/sdcard/Download/IG_Piko_ThreadsFix/<時間>/`。若要回到已確認浮動欄位可用、但 Threads 互跳失敗的原 IG 456，可執行同腳本加 `--rollback`；它只覆蓋回原 APK，不清資料。
+候選 APK、`before_Instagram456_Piko.apk` 備份、`before.sha256` 與紀錄：`/sdcard/Download/IG_Piko_ThreadsFix/<時間>/`。同腳本 `--rollback` 會尋找最新備份，亦可加指定完整備份路徑；恢復前核對檔案 hash、版本、原 key 與原 Piko helper。它只覆蓋 APK，不清資料。
 
 ## 離線驗證與限制
 
@@ -58,7 +60,9 @@ su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.0.sh'
 - 真實 Morphe Manager 47.7 MB APK 作 archive/signing fixture：190 個未改 entry 的原壓縮內容一致、manifest metadata 一致、使用原 build key 的 APK 驗簽通過。這不是實際 IG 456 APK 的離線完整修改驗收。
 - 額外 stored `.so` ZIP fixture 以獨立 Python ZIP header parser 核對 16 KiB data offset，並驗證 bytes 不變。此驗證 ZIP 對齊，不宣稱改變 ELF 的 page alignment。
 - 實際 shell install function 測試：含空白路徑、完整 APK bytes、三個 fd 皆管線、`--` delimiter、同時檢查 exit status 與 Success 行；拒絕假成功。內嵌 payload hash 核對，未打包 Android/Utils 編譯 stub。
+- 0.1.1 source regression：不存在舊下載檔仍能從 installed APK snapshot／備份；來源在複製時改動、snapshot 損壞、備份損壞、已安裝來源消失均拒絕。Java 的本次 digest guard 接受不同於歷史 hash 的一致 snapshot，並拒絕變動的來源／installed APK。另以真實先前 runtime assets 驗證不依賴日期的 cache 核對，host 改動會拒絕。
+- 0.1.1 配套：核對 payload 中的原 helper／bootstrap／公開 BKS hash，並加入 XZ for Java v1.10 的 upstream COPYING。原 ART bootstrap bytes 已於前一輪在此手機成功解壓；本輪測試的是相同 bytes 的封裝與來源選擇，沒有宣稱已在手機重新走 fallback。
 
-本機沒有使用者那份完整 IG 456 成品；候選會在手機上先驗證固定 input 與實際 DEX，驗證失敗不安裝。**尚未取得手機端候選執行結果，不能標記修復成功。**
+本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard；0.1.1 尚未取得手機執行結果，不能標記互跳修復成功。**
 
 狀態：浮動底欄 DEVICE PASS；同 key Threads 接續候選完成離線驗證，DEVICE PENDING。

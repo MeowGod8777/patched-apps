@@ -8,6 +8,16 @@ public class ThreadsFixTests {
     static void reject(Checked c)throws Exception {try{c.run();}catch(Exception e){return;}throw new AssertionError("Unexpected acceptance");}
     public static void main(String[] a)throws Exception {
         Path root=Path.of(a[0]);Files.createDirectories(root);
+        Path snapshot=root.resolve("snapshot.bin"),installed=root.resolve("installed.bin");
+        Files.writeString(snapshot,"different installed APK bytes");Files.copy(snapshot,installed,StandardCopyOption.REPLACE_EXISTING);
+        String snapshotSha=IGOneKey.sha(snapshot);
+        if(snapshotSha.equals(IGThreadsFix.HISTORICAL_SHA))throw new AssertionError();
+        IGThreadsFix.requireSnapshot(snapshot,installed,snapshotSha);
+        Files.writeString(installed,"updated after snapshot");
+        reject(()->IGThreadsFix.requireSnapshot(snapshot,installed,snapshotSha));
+        Files.copy(snapshot,installed,StandardCopyOption.REPLACE_EXISTING);Files.writeString(snapshot,"damaged snapshot");
+        reject(()->IGThreadsFix.requireSnapshot(snapshot,installed,snapshotSha));
+        System.out.println("PASS current snapshot digest replaces historical hash; moving input/installed APK rejected");
         byte[] original;
         try(ZipFile z=new ZipFile("vendor/patches-3.12.0-dev.7.mpp")){
             original=z.getInputStream(z.getEntry("extensions/instagram.mpe")).readAllBytes();
@@ -35,6 +45,8 @@ public class ThreadsFixTests {
         if(!IGOneKey.signers(signed).equals(Set.of(IGThreadsFix.KEY_SHA)))throw new AssertionError("Signer differs");
         if(!IGOneKey.metadata(manager).equals(IGOneKey.metadata(signed)))throw new AssertionError("Manifest metadata changed");
         IGThreadsFix.verifyArchive(manager,signed,"classes.dex",changed);
+        reject(()->IGThreadsFix.verifyBeforeApk(signed,IGOneKey.sha(signed)));
+        System.out.println("PASS backup rollback rejects another app even with this build key and matching file hash");
         System.out.println("PASS real archive raw preservation, 16K native alignment, original-key signature and manifest preservation");
         Path stored=root.resolve("stored-native-fixture.apk"), aligned=root.resolve("stored-native-aligned.apk");
         try(ZipFile z=new ZipFile(manager.toFile());ZipOutputStream out=new ZipOutputStream(Files.newOutputStream(stored))){
