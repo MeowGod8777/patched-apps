@@ -1,0 +1,44 @@
+"""Exercise the delivered script's actual install function with pipe-only pm FDs."""
+from pathlib import Path
+import base64, hashlib, os, subprocess, tempfile, zipfile, io, re
+
+root=Path(__file__).resolve().parents[1]
+source=(root/'IG_Piko_ThreadsFix_v0.1.0.sh').read_text()
+payload=base64.b64decode(source.split('\n__IG_THREADS_PAYLOAD_BASE64__\n',1)[1])
+expected=re.search(r'^PAYLOAD_SHA=(\w+)$',source,re.M).group(1)
+assert hashlib.sha256(payload).hexdigest()==expected
+with zipfile.ZipFile(io.BytesIO(payload)) as z:
+    assert all(not n.startswith(('android/','app/morphe/extension/shared/')) for n in z.namelist())
+    assert 'threads-trust.dex' in z.namelist() and 'original-signers.fp' in z.namelist()
+start=source.index('install_apk() {\n')
+end=source.index('\n}\n',start)+3
+function=source[start:end].replace('/system/bin/pm','"$PM_TEST"')
+with tempfile.TemporaryDirectory() as td:
+    p=Path(td); apk=p/'APK with spaces.apk'; apk.write_bytes(bytes(range(256))*4096+b'\x11')
+    sink=p/'pm-test'
+    sink.write_text('''#!/usr/bin/env python3
+import os,sys,stat
+from pathlib import Path
+for fd in (0,1,2): assert stat.S_ISFIFO(os.fstat(fd).st_mode),fd
+assert os.fstat(1).st_ino==os.fstat(2).st_ino
+a=sys.argv[1:]
+b=sys.stdin.buffer.read()
+assert a==['install','-r','--user','0','-S',str(len(b)),'--','-'],a
+Path(os.environ['SINK']).write_bytes(b)
+mode=os.environ['MODE']
+print('diagnostic stderr',file=sys.stderr)
+print('Success' if mode in ('ok','false_success') else 'Failure [TEST]')
+sys.exit(1 if mode in ('fail','false_success') else 0)
+''');sink.chmod(0o700)
+    script=p/'test.sh'
+    script.write_text('set -eu\nOUT=$2\nPM_TEST=$3\n'+function+'\nif install_apk "$1"; then exit 0; else exit 7; fi\n')
+    for mode in ('ok','fail','false_success','false_exit_zero'):
+        received=p/(mode+'.bin')
+        with (p/'caller.log').open('w') as f:
+            r=subprocess.run(['sh',str(script),str(apk),str(p),str(sink)],stdin=subprocess.DEVNULL,
+                             stdout=f,stderr=f,env=dict(os.environ,MODE=mode,SINK=str(received)))
+        assert r.returncode==(0 if mode=='ok' else 7),(mode,(p/'caller.log').read_text())
+        assert received.read_bytes()==apk.read_bytes()
+        assert 'diagnostic stderr' in (p/'install.log').read_text()
+        print('PASS actual install function:',mode,'exact bytes, -- delimiter, pipe descriptors and result gate')
+print('PASS embedded payload hash and no Android/Utils stub classes packaged')

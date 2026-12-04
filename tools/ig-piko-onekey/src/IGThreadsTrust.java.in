@@ -1,0 +1,89 @@
+/*
+ * Same-key Threads signer mapping adapted from HushGram InstagramSignature.java,
+ * SysAdminDoc/HushGram ba0a3f1938027af9f1c853da519f8782a820e84e (GPL-3.0).
+ * Narrowed to com.instagram.barcelona and this repository's existing build key.
+ * Leaves Piko's original self-package implementation and other packages alone.
+ */
+package app.morphe.extension.instagram.utils;
+
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Process;
+import android.util.Base64;
+import android.util.Log;
+import app.morphe.extension.shared.Utils;
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public final class IGThreadsTrust {
+    private IGThreadsTrust() {}
+    private static final String IG = "com.instagram.android";
+    private static final String THREADS = "com.instagram.barcelona";
+    private static final String BUILD_KEY = "7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c";
+    private static final String THREADS_CERT = "@THREADS_CERT_B64@";
+    private static volatile boolean reported;
+
+    /** Non-null only for the installed same-key Threads; null keeps Piko/native policy. */
+    public static List<Signature> signers(PackageInfo info) {
+        if (info == null || !THREADS.equals(info.packageName)) return null;
+        ApplicationInfo app = info.applicationInfo;
+        if (app == null || !THREADS.equals(app.packageName) || app.uid == Process.myUid()) return null;
+        try {
+            Context context = Utils.getContext();
+            if (context == null || !IG.equals(context.getPackageName())) return null;
+            PackageManager pm = context.getPackageManager();
+            if (pm == null || !owns(pm, Process.myUid(), IG) || !owns(pm, app.uid, THREADS)) return null;
+            // Always re-read the real current signers: a legacy signatures[] entry or stale
+            // supplied PackageInfo must not outlast key rotation or an app replacement.
+            PackageInfo own = pm.getPackageInfo(IG, PackageManager.GET_SIGNING_CERTIFICATES);
+            PackageInfo peer = pm.getPackageInfo(THREADS, PackageManager.GET_SIGNING_CERTIFICATES);
+            if (!identity(own, IG, Process.myUid()) || !identity(peer, THREADS, app.uid)) return null;
+            Set<ByteBuffer> ours = current(own), theirs = current(peer);
+            if (ours.size() != 1 || !ours.equals(theirs)) return null;
+            byte[] bytes = ours.iterator().next().array();
+            if (!BUILD_KEY.equals(sha(bytes))) return null;
+            Signature certificate = new Signature(Base64.decode(THREADS_CERT, Base64.DEFAULT));
+            if (!reported) {
+                reported = true;
+                Log.i("IGThreadsFix", "same-key Threads signer mapping applied");
+            }
+            return Collections.singletonList(certificate);
+        } catch (Throwable failure) {
+            Log.w("IGThreadsFix", "native fallback: " + failure.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private static boolean identity(PackageInfo info, String name, int uid) {
+        return info != null && name.equals(info.packageName) && info.applicationInfo != null
+            && name.equals(info.applicationInfo.packageName) && uid == info.applicationInfo.uid;
+    }
+    private static boolean owns(PackageManager pm, int uid, String name) {
+        String[] names = pm.getPackagesForUid(uid);
+        return names != null && names.length == 1 && name.equals(names[0]);
+    }
+    private static Set<ByteBuffer> current(PackageInfo info) {
+        if (info == null || info.signingInfo == null) return Collections.emptySet();
+        Signature[] signatures = info.signingInfo.getApkContentsSigners();
+        if (signatures == null || signatures.length == 0) return Collections.emptySet();
+        Set<ByteBuffer> result = new HashSet<>();
+        for (Signature signer : signatures) {
+            if (signer == null) return Collections.emptySet();
+            result.add(ByteBuffer.wrap(signer.toByteArray()));
+        }
+        return result;
+    }
+    private static String sha(byte[] data) throws Exception {
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
+        StringBuilder out = new StringBuilder();
+        for (byte b : hash) out.append(Character.forDigit((b >>> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+        return out.toString();
+    }
+}

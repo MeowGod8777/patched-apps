@@ -1,0 +1,117 @@
+#!/system/bin/sh
+# V2329A / SDK 37. Follow-up candidate: existing Piko APK, same-key Threads only.
+# Reuses already-unpacked Morphe JVM. No full patch run, preference writes, reboot or uninstall.
+set -eu
+umask 077
+PKG=com.instagram.android
+THREADS=com.instagram.barcelona
+BASE=/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk
+BASE_SHA=65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055
+PAYLOAD_SHA=@PAYLOAD_SHA@
+say() { echo "[IG Threads Fix] $*"; }
+stop() { echo "STOP: $*" >&2; exit 1; }
+hash() { sha256sum "$1" | cut -d ' ' -f 1; }
+capture() { CAPTURE_STATUS=0; CAPTURE_OUTPUT=$("$@" </dev/null 2>&1) || CAPTURE_STATUS=$?; }
+install_apk() {
+    file=$1
+    bytes=$(stat -c %s "$file")
+    status=0
+    result=$(cat "$file" | /system/bin/pm install -r --user 0 -S "$bytes" -- - 2>&1) || status=$?
+    printf '%s\n' "$result"
+    printf '%s\n' "$result" > "$OUT/install.log"
+    [ "$status" = 0 ] && printf '%s\n' "$result" | grep -qx Success
+}
+[ "$(id -u)" = 0 ] || stop "請在 Runner 使用 su -c 執行。"
+[ "$(getprop ro.product.model)" = V2329A ] || stop "只適用 V2329A。"
+[ "$(getprop ro.build.version.sdk)" = 37 ] || stop "只適用目前 SDK 37。"
+capture /system/bin/am get-current-user
+[ "$CAPTURE_STATUS" = 0 ] && [ "$CAPTURE_OUTPUT" = 0 ] || stop "只適用 user 0。"
+[ -r "$BASE" ] && [ "$(hash "$BASE")" = "$BASE_SHA" ] || stop "先前已完成 APK 不在或 hash 不符。"
+STAMP=$(date +%Y%m%d_%H%M%S)
+OUT=/sdcard/Download/IG_Piko_ThreadsFix/$STAMP
+mkdir -p "$OUT"
+if [ "${1:-}" = --rollback ]; then
+    say "恢復原本已驗證的 IG 456 APK，保留 App 資料與底欄設定。"
+    install_apk "$BASE" || stop "恢復安裝未成功；紀錄：$OUT/install.log"
+    say "已恢復修補前的 IG 456。"
+    exit 0
+fi
+[ "$#" = 0 ] || stop "不支援的參數。"
+CACHE=
+for p in /data/local/tmp/IG_Piko_OneKey_20261204_113141_*; do
+    if [ -x "$p/java" ] && [ -r "$p/runtime/lib/modules" ] && [ -r "$p/helper.jar" ] && [ -r "$p/host.jar" ] && [ -r "$p/ks.keystore" ]; then CACHE=$p; break; fi
+done
+[ -n "$CACHE" ] || stop "找不到先前已解開的 JVM；先不要重跑原完整腳本。"
+[ "$(hash "$CACHE/java")" = 66220f9a31a8717f0001371a21aba1520dd9b0d4f49422928636dd38dd9f2970 ] || stop "JVM launcher hash 不符。"
+[ "$(hash "$CACHE/runtime/lib/modules")" = f076132b62772065686185c50a18271ad830cd1acbd1ba50bccde7157eb4e415 ] || stop "JVM modules hash 不符。"
+[ "$(hash "$CACHE/host.jar")" = 8565a5f087d4c238212c36b0b5e15d3e5bd5bc247aed8f62546bc04bb2d80ce2 ] || stop "Host hash 不符。"
+[ "$(hash "$CACHE/helper.jar")" = 43ea7f5c4bc1e6f74395c11cffc3a7c8caf13bf58338bc5d7c6b85c37cc4f0dc ] || stop "原 helper hash 不符。"
+capture /system/bin/pm path --user 0 "$PKG"
+[ "$CAPTURE_STATUS" = 0 ] || stop "無法讀取目前 IG：$CAPTURE_OUTPUT"
+IG_PATH=$(printf '%s\n' "$CAPTURE_OUTPUT" | sed -n 's/^package://p' | head -n 1)
+[ -n "$IG_PATH" ] && [ -r "$IG_PATH" ] && [ "$(hash "$IG_PATH")" = "$BASE_SHA" ] || stop "目前 IG 已與本次已驗證成品不同，停止覆蓋。"
+capture /system/bin/pm path --user 0 "$THREADS"
+[ "$CAPTURE_STATUS" = 0 ] || stop "無法讀取 Threads：$CAPTURE_OUTPUT"
+THREADS_PATH=$(printf '%s\n' "$CAPTURE_OUTPUT" | sed -n 's/^package://p' | head -n 1)
+[ -n "$THREADS_PATH" ] && [ -r "$THREADS_PATH" ] || stop "找不到官方 package 的 Threads。"
+BB=
+for p in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox; do
+    if [ -x "$p" ]; then BB=$p; break; fi
+done
+[ -n "$BB" ] || stop "找不到既有 BusyBox。"
+WORK=/data/local/tmp/IG_Piko_ThreadsFix_${STAMP}_$$
+mkdir -p "$WORK"
+LOCK=/data/local/tmp/ig_piko_threads_fix.lock
+mkdir "$LOCK" 2>/dev/null || stop "另一個接續工作可能仍在執行。"
+PID=
+finish() {
+    code=$?; trap - EXIT INT TERM HUP
+    if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then kill "$PID" 2>/dev/null || true; fi
+    [ ! -f "$WORK/patch.log" ] || cp "$WORK/patch.log" "$OUT/patch.log" 2>/dev/null || true
+    rmdir "$LOCK" 2>/dev/null || true
+    if [ "$code" != 0 ]; then echo "LOG_DIR=$OUT" >&2; fi
+    exit "$code"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+"$BB" sed '1,/^__IG_THREADS_PAYLOAD_BASE64__$/d' "$0" | "$BB" base64 -d > "$WORK/threads-fix.jar"
+[ "$(hash "$WORK/threads-fix.jar")" = "$PAYLOAD_SHA" ] || stop "腳本下載不完整。"
+say "沿用已解開 JVM；只補 IG 的同 key Threads 證書處理。"
+say "先核對 IG 與 Threads 的 package／原 build key，再處理單一 DEX。"
+LD_LIBRARY_PATH=$CACHE/runtime/lib "$CACHE/java" -Xms64m -Xmx1536m -XX:-UsePerfData --enable-native-access=ALL-UNNAMED \
+    "-Djava.io.tmpdir=$WORK" -cp "$WORK/threads-fix.jar:$CACHE/helper.jar:$CACHE/host.jar:$CACHE/manager.apk" \
+    IGThreadsFix apply "$BASE" "$IG_PATH" "$THREADS_PATH" "$WORK" "$CACHE/ks.keystore" > "$WORK/patch.log" 2>&1 &
+PID=$!
+START=$(date +%s)
+LAST=
+while kill -0 "$PID" 2>/dev/null; do
+    LINE=$(tail -n 1 "$WORK/patch.log")
+    if [ -n "$LINE" ] && [ "$LINE" != "$LAST" ]; then echo "$LINE"; LAST=$LINE; fi
+    NOW=$(date +%s)
+    if [ "$((NOW-START))" -ge 300 ]; then
+        kill "$PID" 2>/dev/null || true
+        "$BB" sleep 1
+        kill -9 "$PID" 2>/dev/null || true
+        wait "$PID" 2>/dev/null || true
+        PID=
+        stop "準備超過 300 秒，已停止；尚未安裝。"
+    fi
+    "$BB" sleep 2
+done
+STATUS=0
+wait "$PID" || STATUS=$?
+PID=
+cat "$WORK/patch.log"
+[ "$STATUS" = 0 ] && grep -q '^THREADS_FIX_APK_VERIFIED ' "$WORK/patch.log" || stop "單點修補未通過驗證；IG 未被替換。"
+SIGNED=$WORK/Instagram_456_Piko_ThreadsFix_v0.1.apk
+[ -r "$SIGNED" ] && [ "$(hash "$SIGNED")" = "$(cat "$WORK/output.sha256" | tr -d '\r\n')" ] || stop "輸出 hash 不符。"
+[ "$(hash "$IG_PATH")" = "$BASE_SHA" ] || stop "修補期間 IG 已改動，停止安裝。"
+cp "$SIGNED" "$OUT/Instagram_456_Piko_ThreadsFix_v0.1.apk"
+say "已驗證單點候選，覆蓋安裝；底欄偏好設定不改動。"
+capture /system/bin/am force-stop --user 0 "$PKG"
+[ "$CAPTURE_STATUS" = 0 ] || stop "停止 IG 失敗：$CAPTURE_OUTPUT"
+install_apk "$SIGNED" || stop "安裝未成功；不會解除安裝。"
+say "候選已安裝。請開 IG 點同一個 Threads 貼文／按鈕確認；這是待實測修正。"
+echo "LOG_DIR=$OUT"
+exit 0
+__IG_THREADS_PAYLOAD_BASE64__

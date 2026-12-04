@@ -27,11 +27,23 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 | 底欄設定 | DEVICE PASS：先前暫存 XML 已寫入 App preferences，腳本回報 `126024::12=enable` 已 APPLIED |
 | 資料處理 | 流程未解除安裝或清除 IG 資料；登入與資料內容未另外驗收 |
 | 浮動底欄 | DEVICE PASS：使用者已確認「底部有浮動欄位」；玻璃透明／模糊程度沒有另外確認 |
-| IG → Threads | ACTIVE REGRESSION：使用者回報無法直接跳轉，並確認顯示錯誤訊息；完整錯誤文字／log 尚待補齊 |
+| IG → Threads | ACTIVE REGRESSION：個人頁入口與貼文皆失敗；截圖為「抱歉！我們無法載入網站。」。同 key signer 單點候選已完成離線驗證，尚待手機執行 |
 | 其他日用項目 | Homecoming 相容性、其他 deep link 等未另外驗收 |
 | 完整單檔腳本 | 本次成功路徑為 0.1.1 修補 + 修正後接續安裝（與 0.3 相同）+ 0.1 的 flags 分支；未修改的 0.1.1 舊安裝分支不因此視為通過 |
 
-安裝、寫旗標與浮動底欄外觀已確認；下一個單點問題是 IG → Threads。詳見 [互跳 regression 紀錄](IG_Threads_Regression_20261204.md)。不要為此重跑完整修補或恢復舊版本，先取得錯誤原文以區分 App 信任檢查、Activity／URI 路由和其他原因。
+安裝、寫旗標與浮動底欄外觀已確認；下一個單點問題是 IG → Threads。詳見 [互跳 regression 紀錄](IG_Threads_Regression_20261204.md)。已取得同方向、相同訊息的 HushThreads #8 與 HushGram same-key signer 原始修法，不能仍停留在「錯誤原文未知」。
+
+## IG → Threads 接續候選（不重跑 Piko）
+
+下載本目錄 `IG_Piko_ThreadsFix_v0.1.0.sh` 到 Download，Runner 執行：
+
+```sh
+su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.0.sh'
+```
+
+腳本重用先前已解開的 JVM 與既有成品，只對 Piko 的 signer helper 加入精確 Threads package／既有同 key 處理；保留 IG 自身原邏輯、其他 archive entries、原 key 與所有 preference，原生浮動底欄設定不改。雙方 key、已安裝 IG hash、方法形狀、輸出驗簽或封裝不符就停止。準備階段最長 300 秒；不動 Threads、不清資料、不卸載、不重開機。實機互跳仍是 DEVICE PENDING。
+
+此腳本只適用這次固定 IG 成品與尚未清掉的原工作目錄。執行後開 IG 再點相同 Threads 貼文／入口；目前不宣稱原網站錯誤已在此手機修好。若需恢復原 IG 456，使用同腳本 `--rollback`，保留資料與 preference。
 
 ## 已解決的安裝問題與接續路徑
 

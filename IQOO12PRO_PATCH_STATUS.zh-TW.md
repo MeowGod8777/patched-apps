@@ -9,8 +9,8 @@
 目前 V2329A 已是 OriginOS 7 / Android 17，日常使用 Shizuku Runner 與既有臨時 Root。以下 OS6 裝置基線及 2026-09 結案項目為歷史紀錄，不代表手機仍停留在 OS6。
 
 - IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
-- **新增 active regression：IG → Threads 會顯示錯誤訊息**，完整錯誤原文／runtime 原因待確認。
-- 新版 self-signature helper 不等同於舊跨 Meta App trust patch；已有原始碼 scope 差異證據，尚未證明就是本機根因。
+- **新增 active regression：IG → Threads 個人頁入口與貼文都失敗**；截圖確認「抱歉！我們無法載入網站。」。已對上 HushThreads #8 與 HushGram same-key signer 原始修法，但尚未取得本機候選執行結果。
+- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。已完成 `IG_Piko_ThreadsFix_v0.1.0.sh` 單點候選：沿用原 APK/JVM，只補 IG 的精確同 key Threads 證書處理；不改底欄 preference、不動 Threads、不重跑完整 Piko。18 項 helper 測試、真實 dev.7 DEX 修改驗證、原 key 封裝／驗簽與 shell gate 測試通過；**DEVICE PENDING**。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 
