@@ -3,18 +3,43 @@
 供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
 沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
 
-## 目前接續點：修補已在真機完成，安裝待完成
+## 目前狀態：已覆蓋安裝，底欄開關已套用
 
 2026-12-04 V2329A 實機回報已確認：bootstrap 四份資產雜湊、原版 IG 456 / 386214534 辨識、與 R8 的原簽章比對、14 項 explicit patches（56 dependency closure）、新成品簽章／package／version 驗證均通過。
 
 本次實機成品 SHA-256：`65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055`。
 成品路徑：`/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk`。
 
-Root `pm install -r <path>` 與隨後 uid 2000 Shell 串流安裝均回報 `cmd: Failure calling service package: Failed transaction (2147483646)`，屬服務呼叫／傳輸失敗；不能把這筆紀錄解讀為簽章衝突、IG 不相容，或已完成安裝。Floating tab flag 此時只完成 STAGED，尚未 APPLIED。
+2026-12-04 使用者回報，修正後的接續腳本已完成：
+
+```text
+[IG Resume] 沿用已完成 APK；Root 安裝，輸入／輸出使用管線。
+Success
+[IG Resume] Android 已回報 Success，接續底欄設定。
+FLOATING_TAB_FLAG_APPLIED 126024::12=enable
+[IG Resume] 完成，請開啟 IG；實際底欄外觀仍需在 App 確認。
+```
+
+| 項目 | 目前證據與狀態 |
+| --- | --- |
+| 目標成品 | IG 456.0.0.53.78 / build 386214534，Piko 3.12.0-dev.7；已核對上述 SHA-256 |
+| 覆蓋安裝 | DEVICE PASS：`pm install -r --user 0 -S SIZE -- -` 經管線執行，exit 0 且 Android 明確回報 Success |
+| 底欄設定 | DEVICE PASS：先前暫存 XML 已寫入 App preferences，腳本回報 `126024::12=enable` 已 APPLIED |
+| 資料處理 | 流程未解除安裝或清除 IG 資料；登入與資料內容未另外驗收 |
+| 實際畫面／日用 | 尚未回報；浮動底欄、玻璃透明／模糊、Homecoming 相容性及 deep link 不可標為已通過 |
+| 完整單檔腳本 | 本次成功路徑為 0.1.1 修補 + 修正後接續安裝（與 0.3 相同）+ 0.1 的 flags 分支；未修改的 0.1.1 舊安裝分支不因此視為通過 |
+
+安裝與寫旗標已完成，請勿為了重試而重新執行建置或安裝。下一步只需開啟 IG 觀察底欄。
+
+## 已解決的安裝問題與接續路徑
+
+以下保留失敗與修正過程供重現；不是目前仍待安裝的狀態。
+
+先前 Root `pm install -r <path>` 與隨後 uid 2000 Shell 串流安裝均回報 `cmd: Failure calling service package: Failed transaction (2147483646)`，屬服務呼叫／傳輸失敗；不能把這筆紀錄解讀為簽章衝突、IG 不相容，或已完成安裝。當時 Floating tab flag 只完成 STAGED，尚未 APPLIED。
 
 **不要為了重試安裝而重新解壓和修補。0.1 接續版的強制 uid 2000 限制沒有足夠依據；那是腳本自行設定的 guard，不是 Android 要求。** 使用者降權後仍出現相同錯誤，已無法將失敗歸因於 Root 身分。
 
-0.2 實機已越過原本 Binder 錯誤，進入 `PackageManagerShellCommand.makeInstallParams`，但出現 `IllegalArgumentException: Unknown option -`。原因是指令把 stdin 的 `-` 直接放在選項後，漏了結束選項解析的 `--`；這是腳本參數錯誤，並非新證據顯示 Root 或 APK 不相容。安裝尚未成功、flag 尚未套用。
+0.2 實機越過原本 Binder 錯誤，進入 `PackageManagerShellCommand.makeInstallParams`，但出現 `IllegalArgumentException: Unknown option -`。原因是指令把 stdin 的 `-` 直接放在選項後，漏了結束選項解析的 `--`；這是腳本參數錯誤，並非新證據顯示 Root 或 APK 不相容。該次安裝尚未成功、flag 尚未套用。
 
 `IG_Piko_ResumeInstall_v0.3.sh` 只在 0.2 安裝參數增加 `--`，完整安裝指令為 `pm install -r --user 0 -S SIZE -- -`。仍沿用既有 APK 與 v0.1 的 `--finish-flags` 分支，不重跑解壓或修補。已下載 0.2 的使用者不需再下載，可在 Runner 直接修正副本並執行：
 
@@ -33,9 +58,11 @@ AOSP `cmd.cpp` 在 `IBinder::shellCommand` 中同時傳入 in/out/err，該交�
 
 前次測試只驗證管線與 byte sink，漏驗 Android 參數解析，無法代表安裝指令有效。此次加入原始 [AOSP BasicShellCommandHandler](https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/refs/heads/main/java/com/android/modules/utils/BasicShellCommandHandler.java)（blob `32e6f792ad886aa348d4902c5fd402b3580d0007`），編譯完整原始類別、只替換 Binder/Log 外部依賴。取腳本實際 argv 驗證：0.2 可重現 `Unknown option -`，0.3 在 `--` 後留下位置參數 `-`。`PackageManagerShellCommand.doRunInstall` 將該值視為 stdin；此處並未模擬或驗收 Android PackageManager 安裝本身。
 
-另驗證修正副本與 0.3 逐位元組相同、shell 語法，以及 fd 0/1/2 全為管線、stderr 捕捉、APK 位元組完整、含空白路徑、拒絕非零 exit 的假 Success 和 exit 0 的 Failure。Android 安裝與底欄視覺仍為 DEVICE PENDING。亦可用檔案管理器點上述已完成 APK，交給前景系統安裝器更新，再到 Piko 設定開啟 Floating tab bar。
+另驗證修正副本與 0.3 逐位元組相同、shell 語法，以及 fd 0/1/2 全為管線、stderr 捕捉、APK 位元組完整、含空白路徑、拒絕非零 exit 的假 Success 和 exit 0 的 Failure。之後使用者已回報 Android 安裝 Success 與 flag APPLIED；實際底欄視覺仍為 DEVICE PENDING。
 
 ## 下載與執行
+
+本節保留原始建置入口。此次裝置已完成建置及接續安裝，不需重跑。0.1.1 的舊安裝分支仍需上節已驗證的接續修正。
 
 下載本目錄的 `IG_Piko_OneKey_v0.1.1.sh` 到 `/sdcard/Download/`。
 在 Shizuku Runner 貼上：
@@ -95,14 +122,14 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 
 原始 `arm64-v8a.zip.xz` 的 filter chain 為 ARM64 BCJ + LZMA2（32 MiB dictionary）及 CRC64。BusyBox 1.36.1 的 BCJ decoder 不含 ARM64 filter，會以 unsupported filter 拒絕有效資料。手機 BusyBox 的確切版本未採集，但錯誤與此相容性邊界一致。0.1.0 原測試只驗證桌面解壓，漏驗手機 bootstrap decoder。
 
-0.1.1 將完整解碼器編譯成 Android DEX 並內嵌於同一腳本，先由系統 ART 啟動，因此不需要先有 Java/JVM，也不依賴 BusyBox XZ 支援。已用**同一份原始 Manager APK**完整解開全部三個 XZ assets、核對全部四份結果 size/SHA-256，並補做 truncated stream / zip traversal / 錯誤 APK 拒絕檢查。2026-12-04 手機回報 ART bootstrap、arm64 JVM、全部 14 項修補與簽章驗證已通過，安裝與底欄外觀仍未完成驗收。
+0.1.1 將完整解碼器編譯成 Android DEX 並內嵌於同一腳本，先由系統 ART 啟動，因此不需要先有 Java/JVM，也不依賴 BusyBox XZ 支援。已用**同一份原始 Manager APK**完整解開全部三個 XZ assets、核對全部四份結果 size/SHA-256，並補做 truncated stream / zip traversal / 錯誤 APK 拒絕檢查。2026-12-04 手機回報 ART bootstrap、arm64 JVM、全部 14 項修補與簽章驗證已通過；其後修正的接續安裝及 flag 寫入亦已通過，底欄外觀尚待回報。
 
 ## 離線驗證範圍
 
 - 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
 - 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
 - shell 語法、內嵌 payload／helper／DEX 解碼與雜湊已檢查；0.1.1 新 bootstrap 已解出原始 Manager 全部 runtime assets，四份輸出均比對 SHA-256。
-- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證；0.2 管線路徑已進入 PackageManager 參數解析，但因缺少 `--` 停止。0.3 參數修正尚待實機回報，安裝／底欄未驗收；不得把完整流程標記為 DEVICE PASS。
+- V2329A 已實測通過 arm64 JVM、IG 456 的 14 項修補與簽章驗證；修正後接續安裝（與 0.3 相同）及底欄 flag 寫入已 DEVICE PASS。底欄實際外觀與日用狀態未驗收，不得以安裝 Success 代替視覺／日用驗收。
 
 ## 重建與測試
 
