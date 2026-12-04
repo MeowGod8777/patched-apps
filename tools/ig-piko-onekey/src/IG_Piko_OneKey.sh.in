@@ -1,0 +1,216 @@
+#!/system/bin/sh
+# IG Piko OneKey 0.1.0 — V2329A, main Android user, existing Piko APK.
+# Uses the unchanged JVM and patcher host in Morphe Manager 2.10.2.
+# No network, app-data wipe, uninstall, mount module, or reboot.
+set -eu
+umask 077
+VERSION=0.1.0
+MANAGER_SHA=51f182516d93f46bf783e9e1878301ca9153cc3c44dc22f0d0a882f1469e4226
+PATCH_SHA=91c76897c7f05feffd7bc0363796d44d06a96341edfaf0956a11d3c36f748fae
+KEY_SHA=a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551
+HELPER_SHA=@HELPER_SHA@
+DOWNLOADS=${IG_DOWNLOADS:-/sdcard/Download}
+PKG=com.instagram.android
+SELF=$0
+PATCH_PID=
+LOCK=/data/local/tmp/ig_piko_onekey.lock
+WORK=
+OUT=
+INSTALLED=0
+
+die() { echo "STOP: $*" >&2; exit 1; }
+say() { echo "[IG OneKey] $*"; }
+[ "$(id -u)" = 0 ] || die "請在 Shizuku Runner 用 su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh' 執行。"
+[ "$(getprop ro.product.model)" = V2329A ] || die "此版本只適用 V2329A。"
+[ "$(getprop ro.build.version.sdk)" = 37 ] || die "此版本以目前 Android 17 / SDK 37 為範圍。"
+[ "$(am get-current-user | tr -d '\r\n')" = 0 ] || die "請在手機主要使用者（user 0）執行。"
+case "$(getprop ro.product.cpu.abi)" in arm64-v8a) ;; *) die "需要 arm64-v8a。";; esac
+[ -d "$DOWNLOADS" ] || die "找不到下載目錄：$DOWNLOADS"
+
+BB=
+for b in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox /system/bin/busybox; do
+    if [ -x "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unxz; then BB=$b; break; fi
+done
+if [ -z "$BB" ]; then
+    b=$(command -v busybox 2>/dev/null || true)
+    if [ -n "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unxz; then BB=$b; fi
+fi
+[ -n "$BB" ] || die "找不到支援 unxz 的 BusyBox；未改動 IG。把這行回傳即可。"
+mkdir "$LOCK" 2>/dev/null || die "另一個工作可能仍在執行：$LOCK"
+
+finish() {
+    code=$?
+    trap - EXIT INT TERM HUP
+    if [ -n "$PATCH_PID" ] && kill -0 "$PATCH_PID" 2>/dev/null; then kill "$PATCH_PID" 2>/dev/null || true; fi
+    if [ -n "$OUT" ] && [ -n "$WORK" ] && [ -d "$WORK" ]; then
+        for n in events.jsonl jvm.log prepare.log signing.log plan.json request.json output.sha256; do
+            [ ! -f "$WORK/$n" ] || "$BB" cp "$WORK/$n" "$OUT/$n" 2>/dev/null || true
+        done
+    fi
+    rmdir "$LOCK" 2>/dev/null || true
+    if [ "$code" -ne 0 ]; then
+        if [ "$INSTALLED" = 1 ]; then
+            echo "新版已覆蓋安裝；後續底欄設定未完成。可在 Piko → Recommended flags 手動開 Floating tab bar。" >&2
+        else
+            echo "本次未完成更新；腳本沒有解除安裝或清除 IG 資料。" >&2
+        fi
+        [ -z "$OUT" ] || echo "LOG_DIR=$OUT" >&2
+        if [ -n "$WORK" ]; then
+            [ ! -f "$WORK/jvm.log" ] || "$BB" tail -n 12 "$WORK/jvm.log" >&2
+            [ ! -f "$WORK/prepare.log" ] || "$BB" tail -n 12 "$WORK/prepare.log" >&2
+            [ ! -f "$WORK/signing.log" ] || "$BB" tail -n 12 "$WORK/signing.log" >&2
+            [ ! -f "$WORK/events.jsonl" ] || "$BB" tail -n 3 "$WORK/events.jsonl" >&2
+        fi
+    fi
+    exit "$code"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+
+STAMP=$(/system/bin/date +%Y%m%d_%H%M%S)
+WORK=/data/local/tmp/IG_Piko_OneKey_${STAMP}_$$
+OUT=$DOWNLOADS/IG_Piko_OneKey/$STAMP
+mkdir -p "$WORK" "$OUT"
+chmod 700 "$WORK"
+FREE_KB=$("$BB" df -Pk /data | "$BB" awk 'END {print $4}')
+[ "$FREE_KB" -ge 2097152 ] || die "請保留至少 2 GiB 內部空間。"
+
+find_hash() {
+    pat=$1; expected=$2
+    "$BB" find "$DOWNLOADS" -maxdepth 2 -type f -iname "$pat" -print > "$WORK/find-list"
+    while IFS= read -r p; do
+        h=$("$BB" sha256sum "$p" | "$BB" cut -d ' ' -f 1)
+        if [ "$h" = "$expected" ]; then echo "$p"; return 0; fi
+    done < "$WORK/find-list"
+    return 1
+}
+say "核對已下載檔案與原版修補引擎…"
+MANAGER=$(find_hash '*morphe*.apk' "$MANAGER_SHA" || true)
+if [ -z "$MANAGER" ]; then
+    p=$(pm path app.morphe.manager 2>/dev/null | "$BB" sed -n 's/^package://p' | "$BB" head -n 1)
+    if [ -n "$p" ] && [ "$("$BB" sha256sum "$p" | "$BB" cut -d ' ' -f 1)" = "$MANAGER_SHA" ]; then MANAGER=$p; fi
+fi
+[ -n "$MANAGER" ] || die "找不到原版 morphe-manager-2.10.2.apk（已下載版本或內容不符）。"
+PATCH=$(find_hash '*.mpp' "$PATCH_SHA" || true)
+[ -n "$PATCH" ] || die "找不到完整的 patches-3.12.0-dev.7.mpp。"
+KEY=$(find_hash '*.keystore' "$KEY_SHA" || true)
+[ -n "$KEY" ] || die "找不到你 GitHub 原本的 ks.keystore。"
+pm path "$PKG" 2>/dev/null | "$BB" sed -n 's/^package://p' > "$WORK/installed-paths"
+BASE=$("$BB" head -n 1 "$WORK/installed-paths")
+[ -n "$BASE" ] && [ -r "$BASE" ] || die "目前主使用者未安裝可讀取的 IG。"
+"$BB" cp "$MANAGER" "$WORK/manager.apk"
+"$BB" cp "$PATCH" "$WORK/patches.mpp"
+"$BB" cp "$KEY" "$WORK/ks.keystore"
+"$BB" sed '1,/^__IG_HELPER_BASE64__$/d' "$SELF" | "$BB" base64 -d > "$WORK/helper.jar"
+[ "$("$BB" sha256sum "$WORK/helper.jar" | "$BB" cut -d ' ' -f 1)" = "$HELPER_SHA" ] || die "腳本內容不完整，請重新下載。"
+
+say "解開 Morphe 內建 JVM（第一次需要一點時間）…"
+mkdir -p "$WORK/runtime"
+"$BB" unzip -p "$WORK/manager.apk" assets/jvm/arm64-v8a.zip.xz > "$WORK/runtime.zip.xz"
+"$BB" unxz -c "$WORK/runtime.zip.xz" > "$WORK/runtime.zip"
+"$BB" unzip -oq "$WORK/runtime.zip" -d "$WORK/runtime"
+"$BB" unzip -p "$WORK/manager.apk" assets/jvm/modules.xz > "$WORK/modules.xz"
+"$BB" unxz -c "$WORK/modules.xz" > "$WORK/runtime/lib/modules"
+"$BB" unzip -p "$WORK/manager.apk" assets/jvm/patcher-host.jar.xz > "$WORK/host.jar.xz"
+"$BB" unxz -c "$WORK/host.jar.xz" > "$WORK/host.jar"
+"$BB" unzip -p "$WORK/manager.apk" lib/arm64-v8a/libjava_exec.so > "$WORK/java"
+chmod 700 "$WORK/java"
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+export IG_DENSITY=$(wm density | "$BB" awk '/density:/ {n=$NF} END {if(n>0)print n;else print 480}')
+CP=$WORK/helper.jar:$WORK/host.jar:$WORK/manager.apk
+jrun() {
+    LD_LIBRARY_PATH=$WORK/runtime/lib "$WORK/java" -Xms64m -Xmx2048m -XX:-UsePerfData --enable-native-access=ALL-UNNAMED \
+        "-Djava.io.tmpdir=$WORK/tmp" "-XX:ErrorFile=$WORK/hs_err_pid%p.log" -cp "$CP" "$@"
+}
+mkdir -p "$WORK/tmp"
+if ! jrun -version > "$WORK/jvm.log" 2>&1; then die "內建 JVM 未能啟動；未更新 IG。"; fi
+say "辨識 IG 原版、驗證 Meta 簽章、核對 R8 簽章與 14 項補丁…"
+if ! jrun IGOneKey prepare "$WORK" "$DOWNLOADS" "$BASE" > "$WORK/prepare.log" 2>&1; then die "前置核對未通過。"; fi
+"$BB" cat "$WORK/prepare.log"
+
+say "開始修補，請讓 Runner 保持執行；通常需要數分鐘。"
+: > "$WORK/events.jsonl"
+jrun app.morphe.manager.patcher.host.HostMainKt "$WORK/commands.jsonl" "$WORK/events.jsonl" > "$WORK/jvm.log" 2>&1 &
+PATCH_PID=$!
+LAST=
+while kill -0 "$PATCH_PID" 2>/dev/null; do
+    L=$("$BB" tail -n 1 "$WORK/events.jsonl" | "$BB" cut -c 1-260)
+    if [ -n "$L" ] && [ "$L" != "$LAST" ]; then echo "$L"; LAST=$L; fi
+    "$BB" sleep 5
+done
+STATUS=0
+wait "$PATCH_PID" || STATUS=$?
+PATCH_PID=
+[ "$STATUS" = 0 ] || die "修補程序結束碼 $STATUS。"
+if ! jrun IGOneKey events "$WORK/events.jsonl"; then die "補丁未全部通過，停止安裝。"; fi
+
+say "沿用原簽章，驗證輸出 APK…"
+SIGNED=$WORK/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk
+if ! jrun IGOneKey sign "$WORK" "$BASE" "$SIGNED" > "$WORK/signing.log" 2>&1; then die "簽章或輸出檢查未通過。"; fi
+"$BB" cat "$WORK/signing.log"
+"$BB" cp "$SIGNED" "$OUT/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk"
+mkdir -p "$OUT/previous-apks"
+while IFS= read -r p; do
+    [ -z "$p" ] || "$BB" cp "$p" "$OUT/previous-apks/$("$BB" basename "$p")"
+done < "$WORK/installed-paths"
+
+APP_DATA=/data/user/0/$PKG
+PREF_DIR=$APP_DATA/shared_prefs
+PREF=$PREF_DIR/piko_recommended_flags_v3.xml
+PREF_SOURCE=$PREF
+am force-stop "$PKG"
+if [ -f "$PREF.bak" ]; then PREF_SOURCE=$PREF.bak; fi
+if [ -f "$PREF_SOURCE" ]; then "$BB" cp "$PREF_SOURCE" "$OUT/recommended-flags-before.xml"; fi
+if ! jrun IGOneKey flags "$PREF_SOURCE" "$WORK/flags.xml"; then die "無法保留既有底欄設定，未更新 IG。"; fi
+
+say "覆蓋安裝新版 IG（保留現有資料）…"
+am force-stop "$PKG"
+if ! pm install -r "$SIGNED" > "$OUT/install.log" 2>&1; then
+    "$BB" cat "$OUT/install.log"; die "Android 拒絕更新；不會解除安裝舊版。"
+fi
+"$BB" cat "$OUT/install.log"
+"$BB" grep -qx Success "$OUT/install.log" || die "安裝結果未明確回報 Success，停止後續設定。"
+INSTALLED=1
+
+# Android preferences must retain the application's UID and its existing SELinux categories.
+am force-stop "$PKG"
+APP_OWNER=$("$BB" stat -c '%u:%g' "$APP_DATA")
+if [ ! -d "$PREF_DIR" ]; then
+    mkdir "$PREF_DIR"; chown "$APP_OWNER" "$PREF_DIR"; chmod 700 "$PREF_DIR"
+    DATA_CONTEXT=$(/system/bin/ls -Zd "$APP_DATA" | "$BB" awk '{print $1}')
+    case "$DATA_CONTEXT" in u:object_r:*:s0*) chcon "$DATA_CONTEXT" "$PREF_DIR";; *) die "App 目錄 SELinux context 無法確認。";; esac
+fi
+PREF_CONTEXT=$(/system/bin/ls -Zd "$PREF_DIR" | "$BB" awk '{print $1}')
+case "$PREF_CONTEXT" in u:object_r:*:s0*) ;; *) die "SharedPreferences 的 SELinux context 無法確認。";; esac
+PREF_NEW=$PREF.onekey-new
+"$BB" cp "$WORK/flags.xml" "$PREF_NEW"
+chown "$APP_OWNER" "$PREF_NEW"
+chmod 600 "$PREF_NEW"
+chcon "$PREF_CONTEXT" "$PREF_NEW"
+"$BB" mv -f "$PREF_NEW" "$PREF"
+if [ -f "$PREF.bak" ]; then "$BB" cp "$PREF.bak" "$OUT/recommended-flags-android-backup.xml"; "$BB" rm -f "$PREF.bak"; fi
+
+# Supply the fixed upstream catalog if this install has never downloaded it.
+CATALOG=$APP_DATA/files/piko_recommended_flags_v3.json
+if [ ! -s "$CATALOG" ] && [ -d "$APP_DATA/files" ]; then
+    jrun IGOneKey catalog "$WORK/catalog.json"
+    "$BB" cp "$WORK/catalog.json" "$CATALOG.onekey-new"
+    chown "$APP_OWNER" "$CATALOG.onekey-new"; chmod 600 "$CATALOG.onekey-new"
+    FILE_CONTEXT=$(/system/bin/ls -Zd "$APP_DATA/files" | "$BB" awk '{print $1}')
+    case "$FILE_CONTEXT" in u:object_r:*:s0*) chcon "$FILE_CONTEXT" "$CATALOG.onekey-new";; *) die "Files 目錄 SELinux context 無法確認。";; esac
+    "$BB" mv -f "$CATALOG.onekey-new" "$CATALOG"
+fi
+"$BB" grep -q '126024::12' "$PREF" || die "底欄設定寫入未通過。"
+say "完成：新版已安裝，Floating tab bar 開關已啟用。"
+say "APK、紀錄與舊版安裝檔：$OUT"
+say "底欄實際外觀仍以 IG 畫面為準；Homecoming 配置可能不支援此開關。"
+COMPONENT=$(cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | "$BB" tail -n 1)
+case "$COMPONENT" in "$PKG"/*) am start --user 0 -n "$COMPONENT" >/dev/null 2>&1 || true;; esac
+# Do not leave the copied signing key or large disposable JVM/patcher workspace behind after success.
+"$BB" rm -rf "$WORK/runtime" "$WORK/tmp" "$WORK/patch-workspace"
+"$BB" rm -f "$WORK/ks.keystore" "$WORK/input.apk" "$WORK/input.apkm" "$WORK/input.apks" "$WORK/input.xapk" \
+    "$WORK/unsigned.apk" "$WORK/merged.apk" "$WORK/runtime.zip" "$WORK/runtime.zip.xz" "$WORK/modules.xz" \
+    "$WORK/host.jar.xz" "$WORK/manager.apk" "$WORK/patches.mpp" "$SIGNED"
+exit 0
+__IG_HELPER_BASE64__

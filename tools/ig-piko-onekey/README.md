@@ -1,0 +1,81 @@
+# IG Piko OneKey 0.1.0
+
+供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
+沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
+
+## 下載與執行
+
+下載本目錄的 `IG_Piko_OneKey_v0.1.0.sh` 到 `/sdcard/Download/`。
+在 Shizuku Runner 貼上：
+
+```sh
+su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh'
+```
+
+需要目前已取得的臨時 Root，以及 KernelSU/Magisk 提供、包含 `unxz` 的 BusyBox。
+腳本不安裝新的 Root／Zygisk／LSPosed 模組，不重開機，不解除安裝 IG、不清除其資料。
+修補過程需保持 Runner 執行；輸出與紀錄在 `Download/IG_Piko_OneKey/<時間>/`。
+
+以下四份下載檔案放在 Download 或其下一層資料夾即可；檔名有 `(1)` 不影響 SHA-256 辨識：
+
+| 檔案 | 版本／條件 |
+| --- | --- |
+| Morphe Manager APK | 2.10.2，官方原始附件；未安裝也可 |
+| Piko `.mpp` | 3.12.0-dev.7 |
+| 原版 IG APK/APKM/APKS/XAPK | 456.0.0.53.78、arm64、versionCode 386214534；原版 Meta 簽章 |
+| `ks.keystore` | 本專案原來公開追蹤的 upstream build key；不是手機 Morphe 自行產生的新 key |
+
+這不是已修補的 IG APK，而是本機建置腳本。它沒有網路下載步驟。
+
+## 執行行為
+
+1. 核對裝置、user、空間與 BusyBox；逐一核對 Manager、Piko、keystore 的完整 SHA-256。
+2. 從已下載的 Manager APK 解開其原始 arm64 JVM 和 patcher host，不修改 Morphe App 資料。
+3. 在 Download 中用 manifest 辨識 IG 456 / 386214534；bundle 的所有 APK splits 都驗證 Meta 原簽章，避免把已修補 APK 再修補。
+4. 核對目前已安裝 IG 的簽章與原 build key 相同，再載入 Piko、核對 14 項 explicit patch 及 `originalSignersPatch` dependency。
+5. 以官方 `PatchRequest` / `HostCommand` JSON 協定執行原始 host；要求 14 項成功、正確完成事件與無失敗，不能只靠程序 exit 0 判定成功。
+6. 核對修補期間既有 APK 未改動；簽章、重新驗證 package/version/build/signature。
+7. 保存舊 APK（含 splits）與新成品；以 `pm install -r` 更新。Android 若拒絕，不改採解除安裝或簽章繞過。
+8. 停止 IG，保留既有 shared preferences 的其他值，只把 `126024::12` 寫成 `enable`，並維持 App UID 和目錄 SELinux categories；沒有 flag catalog 時補入該 tag 的固定原始 catalog。
+9. 開啟 IG。腳本能確認的是 APK 安裝及 flag 寫入；原生浮動底欄的實際畫面、Homecoming 相容性和玻璃透明效果仍待真機確認。
+
+若檔案、原版版本、簽章或補丁不符，會停止並輸出 `STOP` 與紀錄目錄。正式安裝前不會清除、移除或覆蓋原 IG。
+若 Android 已回報安裝成功、後續 flag 寫入才失敗，會明確顯示「新版已覆蓋安裝」；這時可在 Piko → Recommended flags 手動開 Floating tab bar。
+
+## Patch 遷移
+
+保留 R8 原功能的 11 項仍存在補丁，加上 Add settings、Unlock developer options、Recommended flags，共 14 項；未選 Clone。
+上游已移除的 Unlock Plus benefits 不再選取。原 Validate links 的新版遷移由 Add settings 依賴的 originalSignersPatch 處理，仍需真機確認 deep link。
+
+## 簽章相容性
+
+`ks.keystore` 是此 repository 原本就公開追蹤的 upstream BKS build key，SHA-256 為
+`a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551`。
+實際證書 SHA-256 為
+`7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c`。
+
+Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這份既有公開 key 原樣轉成 PKCS12，放入小型 helper；沒有產生新簽章。輸入 BKS 的 hash 以及手機目前 IG 的證書都必須通過，才允許使用此相容格式。
+`resources/compat-signing.p12.b64` 是這份公開 key 的格式轉換，沒有任何使用者私有 keystore。
+
+## 離線驗證範圍
+
+- 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
+- 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
+- shell 語法、內嵌 helper 解碼與雜湊、Manager arm64 runtime 資產路徑已檢查。
+- **尚未在 V2329A 執行 arm64 JVM、實際 IG 456 的 14 項修補、Android 覆蓋安裝與底欄視覺驗收。不得把這份腳本標記為 DEVICE PASS。**
+
+## 重建與測試
+
+需 Java 21+ 的 compiler/jar modules；準備 `vendor/morphe-manager-2.10.2.apk`，將其 `assets/jvm/patcher-host.jar.xz` 解開成 `vendor/host.jar`。
+保留此目錄的 resources，執行 `python3 build_onekey.py` 即可重建同一組 Java source 與 shell template。
+測試另需原 `vendor/ks.keystore` 與 `vendor/patches-3.12.0-dev.7.mpp`，以 `tests/OneKeyTests.java` 執行。
+`src/ConvertPublicKey.java` 僅用於 build-time 的公開 BKS 轉換，需 Bouncy Castle；手機不需額外 Java、Termux 或 Bouncy Castle 下載。
+
+## 上游來源
+
+- [Morphe Manager 2.10.2](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.10.2)，引擎、JVM 及 Android frameworks 由使用者已下載的 APK 讀取；本腳本未重打包或替換它們。
+- [HostMain / HostCommand / PatchRequest](https://github.com/MorpheApp/morphe-manager/tree/v2.10.2/patcher-core/src/main/kotlin/app/morphe/manager/patcher)，是此次 interop 的固定版本。
+- [Piko dev.7](https://github.com/crimera/piko/releases/tag/v3.12.0-dev.7)，補丁另由使用者原始 `.mpp` 讀取。
+- [Piko 固定 catalog](https://github.com/crimera/piko/blob/v3.12.0-dev.7/docs/mappings/piko_recommended_flags_v3.json) 與 [Instagram 原始證書](https://github.com/crimera/piko/blob/v3.12.0-dev.7/extensions/instagram/src/main/java/app/morphe/extension/instagram/utils/InstagramSignature.java)。catalog 為 Piko 原始資料，依其 GPL-3.0 授權及 NOTICE 使用。
+
+原本 `config.toml` 的 IG／Threads targets 和已驗證日用基線不因腳本產生而變更。
