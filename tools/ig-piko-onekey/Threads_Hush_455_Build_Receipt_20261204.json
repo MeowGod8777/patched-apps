@@ -107,7 +107,8 @@
     "backupApk": "before_Threads.apk",
     "backupHash": "before.sha256",
     "installLog": "install.log",
-    "newDownloadCleanup": "NOT_PERFORMED",
-    "otherFeatures": "NOT_SEPARATELY_VERIFIED"
+    "newDownloadCleanup": "DEVICE_PASS",
+    "otherFeatures": "NOT_SEPARATELY_VERIFIED",
+    "cleanupReceipt": "IG_Threads_Full_Cleanup_Receipt_20261204.json"
   }
 }

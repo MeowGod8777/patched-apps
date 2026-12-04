@@ -1,6 +1,14 @@
 # IG／Threads 更新檔完整清理
 
-日期：2026-12-04（Asia/Taipei）。**指令已建置及測試，手機執行結果尚未回報。** 這次使用者明確要求清理兩者更新相關檔案，包含前次留下的安裝包、備份及原始更新下載檔。
+日期：2026-12-04（Asia/Taipei）。**DEVICE PASS：使用者已執行 v0.2，移除 10 項、剩餘匹配 0，兩個已安裝 APK 清理前後均通過驗證。** 這次使用者明確要求清理兩者更新相關檔案，包含前次留下的安裝包、備份及原始更新下載檔。
+
+## 實機完成結果
+
+使用者回報清理前 `INSTALLED_IG_THREADS_VERIFIED`，實際列出 10 個 `REMOVED` 項目，清理後 `INSTALLED_IG_THREADS_UNCHANGED`，最後 `REMOVED_ITEMS=10`、`REMAINING_MATCHES=0`、`CLEANUP_COMPLETE`。完整清單見 [實機 receipt](IG_Threads_Full_Cleanup_Receipt_20261204.json)。
+
+實際移除三個工作／備份／紀錄目錄（IG OneKey、IG ThreadsFix、Threads Hush OneKey），以及公開 BKS key、Morphe 2.10.2 APK、Piko 3.12.0-dev.7 bundle、Threads 455 成品下載 APK、原版 IG 456 APKM、Threads installer 與清理腳本自己。10 是根層項目數，並非總共只有 10 個內部檔案；未量測回收空間。
+
+先前保留的 14:03、15:12 手機備份與 log 也已移除。GitHub 摘要與私下交付的遠端 APK 不在這次手機清理範圍。IG／Threads 已安裝成品 hash 都仍吻合；沒有執行 App 資料寫入／移除命令。**本次可辨識更新檔清理已完成，不需重跑。**
 
 ## 入口與範圍
 

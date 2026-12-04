@@ -6,6 +6,8 @@
 
 後續更新：同日 15:12 已將 Threads 由 Chiggi／434 覆蓋更新至 HushThreads 0.0.18／455.0.0.55.72，IG APK hash 不變，使用者再次確認按鈕與貼文都能跳轉。現行 Threads 基線為 455，見 [更新實機紀錄](Threads_Hush_455_UPDATE.md)。下文 434 為 IG 單點修正當時的基線。
 
+後續完整清理也已實機通過：v0.2 移除 10 個項目，剩餘匹配 0，兩個已安裝 APK hash 未變。下文記錄的手機下載成品、備份與 log 目錄已刪，不能再當成仍存在的來源；已安裝 App 本體未刪。完整清單見 [清理 receipt](IG_Threads_Full_Cleanup_Receipt_20261204.json)。
+
 ## 2026-12-04 14:03 實機結案
 
 成功路徑為已下載的 0.1.2 ZIP + `IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt`；沒有要求重新下載或重跑 14 項 Piko 補丁。Job：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。

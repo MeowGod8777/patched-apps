@@ -2,7 +2,7 @@
 
 手機現況：HushThreads 0.0.18 修補的 `com.instagram.barcelona`，455.0.0.55.72 / build 512508369。2026-12-04 15:12 已完成同包名、同簽章覆蓋安裝，IG 未變，個人頁入口與貼文跳轉均實機通過。原 Chiggi／434 為升級前基線。
 
-**最新進度**：使用者重新明確要求先更新 Threads 後，已交付完整建置與獨立驗簽的 455 APK。手機回報 `Success`、`THREADS_INSTALL_VERIFIED`、`IG_UNCHANGED`，使用者確認「都可以跳轉」，故安裝及兩種 IG 入口為 **DEVICE PASS**。詳細 [Threads_Hush_455_UPDATE.md](Threads_Hush_455_UPDATE.md)。本次下載 APK／腳本／新備份尚未進一步清理，不把更新成功當成所有下載檔清理完成。
+**最新進度**：使用者重新明確要求先更新 Threads 後，已交付完整建置與獨立驗簽的 455 APK。手機回報 `Success`、`THREADS_INSTALL_VERIFIED`、`IG_UNCHANGED`，使用者確認「都可以跳轉」，故安裝及兩種 IG 入口為 **DEVICE PASS**。詳細 [Threads_Hush_455_UPDATE.md](Threads_Hush_455_UPDATE.md)。其後完整清理 v0.2 已經手機驗收：實際移除 10 個檔案／工作目錄項目，剩餘匹配 0，IG／Threads 已安裝 APK 未變。更新與本次可辨識更新檔清理均已完成。
 
 ## 同套修補與另一套方案
 
@@ -21,6 +21,6 @@
 
 使用者先前已執行 IG 部分清理並回報 `CLEANUP_DONE`；成功 APK、修正前備份與最後紀錄保留於 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。那一步沒有更新 Threads，當時仍為 Chiggi／434；之後使用者重新要求先更新，才完成上方 15:12 的 455 安裝。IG 清理只觸及指定工作檔，原始下載、Morphe、補丁與簽章檔均有保留，不能宣稱 Download 全部清乾淨。
 
-今天的 IG JVM cache 已清除，若之後決定更新 Threads，不能再假定可重用該 cache；原始下載檔、Morphe、補丁與原 build key 仍保留，可按新建置需求準備。未量測清理回收的空間。
+今天的 IG JVM cache 已於前次部分清理移除；之後完整清理又刪除了手機上的原始更新安裝包、Morphe 下載 APK、補丁、公開 build key 下載檔、成功 APK／備份／紀錄與安裝腳本。未來不能假設這些 Download／工作目錄副本仍在；repo 仍追蹤原公開 build key，已安裝 App 本體與資料未被移除。沒有量測回收空間。
 
 查核來源：GitHub `releases/latest`、`releases?per_page=4`、`releases/tags/v0.0.18`／`v0.0.19` API 與兩個 upstream README。API 回覆與 README 的版本落差已明列，沒有以第三方預製 APK 作為覆蓋安裝來源。

@@ -43,7 +43,7 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 本機已透過 [Threads_Hush_455_Install_v0.1.sh](Threads_Hush_455_Install_v0.1.sh) 完成安裝，實機工作 `/sdcard/Download/Threads_Hush_OneKey/20261204_151240` 回報 `Success`、`THREADS_INSTALL_VERIFIED version=455.0.0.55.72 build=512508369` 與 `IG_UNCHANGED`；使用者確認按鈕、貼文「都可以跳轉」。**手機目前為 Threads 455 + HushThreads 0.0.18，更新與這兩個入口 DEVICE PASS。** 詳見 [Threads 455 更新紀錄](Threads_Hush_455_UPDATE.md)。
 
-重現入口：下載成品 APK 與腳本到 Download，執行 `su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'`。已完成裝置不需重跑。修正前 Threads APK／hash 與 install log 保留於上述 15:12 目錄；本次新下載的 APK／腳本和備份尚未執行進一步清理。
+重現入口：下載成品 APK 與腳本到 Download，執行 `su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'`。已完成裝置不需重跑。修正前 Threads APK／hash 與 install log 原保留於上述 15:12 目錄，之後已依使用者要求，與本次下載 APK／腳本一起由完整清理 v0.2 移除。
 
 ## IG → Threads 修法與接續腳本（已完成裝置不需重跑）
 
@@ -61,7 +61,7 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 ## 更新後清理
 
-**目前應使用完整清理 v0.2**：[IG_Threads_Update_Cleanup_v0.2.sh](IG_Threads_Update_Cleanup_v0.2.sh)。使用者已確認 IG 456／Threads 455 與互跳均正常，並重新明確要求清理兩者更新相關檔案。v0.2 會包含前次刻意留下的原版安裝包、Morphe 下載 APK、補丁、已知公開 repo key、成功 APK、備份、紀錄、腳本與工作目錄；先核對目前已安裝的兩個成品，刪後重新掃描及回報數量。詳見 [完整清理範圍與驗證](IG_Threads_FULL_CLEANUP_20261204.md)。**目前手機尚未回報執行 v0.2，不提前記成完整清理成功。**
+**目前應使用完整清理 v0.2**：[IG_Threads_Update_Cleanup_v0.2.sh](IG_Threads_Update_Cleanup_v0.2.sh)。使用者已確認 IG 456／Threads 455 與互跳均正常，並重新明確要求清理兩者更新相關檔案。v0.2 會包含前次刻意留下的原版安裝包、Morphe 下載 APK、補丁、已知公開 repo key、成功 APK、備份、紀錄、腳本與工作目錄；先核對目前已安裝的兩個成品，刪後重新掃描及回報數量。詳見 [完整清理範圍與驗證](IG_Threads_FULL_CLEANUP_20261204.md)。**手機已回報 v0.2：`REMOVED_ITEMS=10`、`REMAINING_MATCHES=0`、`CLEANUP_COMPLETE`，且 `INSTALLED_IG_THREADS_UNCHANGED`。完整清理 DEVICE PASS；本次更新、互跳與已辨識更新檔的清理均完成，不需重跑。**
 
 下文是前次部分清理的歷史紀錄，不是本次完整清理的保留規則。
 
@@ -69,7 +69,7 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**2026-12-04 使用者已執行本文貼上的清理指令並回報 `CLEANUP_DONE`，成功結果／備份／紀錄保留於上述目錄；收尾清理 DEVICE PASS。** 沒有另外採集回收空間數字。
 
-今天的 IG 工作目錄與 JVM cache 已清除，後續建置不要再假設舊 cache 仍存在；可從保留的原版 Morphe Manager APK 重建。成功成品已安裝於 App 自己的安裝目錄，不依賴這些工作檔執行。該次 IG 清理本身沒有更新 Threads；後續 15:12 已另行完成 Threads 455 更新。
+今天的 IG 工作目錄與 JVM cache 已清除，後續建置不要再假設舊 cache 仍存在；原版 Morphe Manager 下載檔也已於之後的完整清理移除，未來建置需重新取得相應輸入，不能假設舊檔仍在。成功成品已安裝於 App 自己的安裝目錄，不依賴這些工作檔執行。該次 IG 清理本身沒有更新 Threads；後續 15:12 已另行完成 Threads 455 更新。
 
 Threads 更新選項與過程見 [2026-12-04 版本評估](Threads_Update_Assessment_20261204.md)；手機目前已是經安裝和 IG 互跳驗收的 HushThreads／Threads 455。
 

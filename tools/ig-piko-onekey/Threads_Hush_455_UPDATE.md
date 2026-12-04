@@ -17,7 +17,7 @@ LOG_DIR=/sdcard/Download/Threads_Hush_OneKey/20261204_151240
 
 使用者接續確認「都可以跳轉」，對應本次要求驗收的 IG 個人頁 Threads 按鈕與 Threads 貼文入口。這證明安裝後兩種 IG → Threads 路徑可用；沒有將其擴張成反向跳轉、全部 HushThreads 功能、登入資料逐項或 rollback 的額外驗收。
 
-目前手機為 Threads 455.0.0.55.72 / 512508369 + HushThreads 0.0.18；安裝後完整 APK hash 與交付的 `6998a8…11e510` 吻合。IG 完整 hash 仍是既有 `d3201f…30e3c3`，沒有重新修補或替換 IG。修正前 Threads APK 和 hash 保存在上述目錄的 `before_Threads.apk`、`before.sha256`；本次 install 結果在 `install.log`。沒有收到本次更新檔案清理回報，下載 APK／腳本／備份尚未再清理。
+目前手機為 Threads 455.0.0.55.72 / 512508369 + HushThreads 0.0.18；安裝後完整 APK hash 與交付的 `6998a8…11e510` 吻合。IG 完整 hash 仍是既有 `d3201f…30e3c3`，沒有重新修補或替換 IG。修正前 Threads APK／hash 與 install log 當時保存在上述目錄。之後使用者執行完整清理 v0.2，已移除該工作目錄、下載 APK 與 installer，並回報 `CLEANUP_COMPLETE`、剩餘匹配 0；兩個已安裝 APK 未變。手機備份／log 已不存在，不可再要求使用者從舊目錄找檔。公開摘要與原交付檔的遠端副本仍在，本次沒有操作遠端檔案。
 
 使用者已重新明確要求「重新再一次，先更新脆」。本輪先交付可安裝 APK，不再讓手機解壓 JVM 或執行全部補丁。原包名 `com.instagram.barcelona`、原 repo build key 與正常版本碼保留；IG APK 不修改。
 

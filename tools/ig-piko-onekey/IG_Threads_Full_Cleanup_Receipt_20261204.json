@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Taipei",
+  "status": "DEVICE_PASS",
+  "script": "IG_Threads_Update_Cleanup_v0.2.sh",
+  "scriptSha256": "22a56a9ed8a58dc11c81fa8ffe90579ac629880029a2f2e254207bdf0f6e81f7",
+  "installedApksVerifiedBefore": true,
+  "installedApksVerifiedUnchangedAfter": true,
+  "igInstalledSha256": "d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3",
+  "threadsInstalledSha256": "6998a8b848a0e527d93c24a48cf93f2de0cd44e711999dcda763fbd46d11e510",
+  "removedItems": 10,
+  "remainingMatches": 0,
+  "completionMarker": "CLEANUP_COMPLETE",
+  "removedPaths": [
+    "/storage/emulated/0/Download/IG_Piko_OneKey",
+    "/storage/emulated/0/Download/Threads_Hush_OneKey",
+    "/storage/emulated/0/Download/IG_Piko_ThreadsFix",
+    "/storage/emulated/0/Download/ks.keystore",
+    "/storage/emulated/0/Download/morphe-manager-2.10.2.apk",
+    "/storage/emulated/0/Download/patches-3.12.0-dev.7.mpp",
+    "/storage/emulated/0/Download/Threads_455.0.0.55.72_Hush_0.0.18_iQOO12Pro.apk",
+    "/storage/emulated/0/Download/IG_Threads_Update_Cleanup_v0.2.sh",
+    "/storage/emulated/0/Download/com.instagram.android_456.0.0.53.78-386214534_2dpi_3feat_3efecc63a9e8b27a59d3a21272ff3822_apkmirror.com.apkm",
+    "/storage/emulated/0/Download/Threads_Hush_455_Install_v0.1.sh"
+  ],
+  "countsAre": "files or entire directories; nested files are not counted separately",
+  "reclaimedSpace": "NOT_MEASURED",
+  "remoteCopiesTouched": false,
+  "appDataWritesPerformed": false
+}
