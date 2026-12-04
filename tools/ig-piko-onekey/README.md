@@ -3,6 +3,27 @@
 供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
 沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
 
+## 目前接續點：修補已在真機完成，安裝待完成
+
+2026-12-04 V2329A 實機回報已確認：bootstrap 四份資產雜湊、原版 IG 456 / 386214534 辨識、與 R8 的原簽章比對、14 項 explicit patches（56 dependency closure）、新成品簽章／package／version 驗證均通過。
+
+本次實機成品 SHA-256：`65eab2f9d0d5367894fb3d2480e64c0b6743d15b3aa212d49328deefc3f36055`。
+成品路徑：`/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk`。
+
+Root `pm install -r <path>` 回報 `cmd: Failure calling service package: Failed transaction (2147483646)`，屬服務呼叫／傳輸失敗；不能把這筆紀錄解讀為簽章衝突、IG 不相容，或已完成安裝。Floating tab flag 此時只完成 STAGED，尚未 APPLIED。
+
+**不要為了重試安裝而重新解壓和修補。** 下載本目錄 `IG_Piko_ResumeInstall_v0.1.sh` 到 Download，在 Shizuku Runner 直接執行（這次不加 `su -c`）：
+
+```sh
+sh /sdcard/Download/IG_Piko_ResumeInstall_v0.1.sh
+```
+
+接續腳本必須以 uid 2000 執行；核對上述既有成品 hash，改用 `cat APK | pm install -r --user 0 -S SIZE -` 串流安裝。Android 明確回報 Success 後，才取既有臨時 Root 套用先前已準備的單一底欄 flag，保留 App UID／SELinux context；全程不解除安裝、不清資料、不重跑 patcher。
+
+AOSP PackageManagerShellCommand 明確支援 `-S` 搭配 `-` 從 stdin 讀取指定大小。此路徑與切換到 Shell 是對本次 Binder 失敗的接續方案，手機端結果仍待回報；不能據此宣稱已定位所有 SELinux／FD 根因。
+
+已驗證 shell 語法，並以相同安裝 pipeline 測試含空白路徑、逐位元組串流長度／hash 與失敗碼傳遞。安裝與底欄視覺仍為 DEVICE PENDING。
+
 ## 下載與執行
 
 下載本目錄的 `IG_Piko_OneKey_v0.1.1.sh` 到 `/sdcard/Download/`。
