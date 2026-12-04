@@ -13,17 +13,17 @@ BOOT_SHA=4df4e15ebdcd4622ed9c793aeec9b15237c216b142aa88b621e6ac9395217624
 MANAGER_SHA=51f182516d93f46bf783e9e1878301ca9153cc3c44dc22f0d0a882f1469e4226
 say() { echo "[IG Threads Fix] $*"; }
 stop() { echo "STOP: $*" >&2; exit 1; }
-hash() { sha256sum "$1" | cut -d ' ' -f 1; }
+ig_sha256() { sha256sum "$1" | cut -d ' ' -f 1; }
 capture() { CAPTURE_STATUS=0; CAPTURE_OUTPUT=$("$@" </dev/null 2>&1) || CAPTURE_STATUS=$?; }
 load_payload() {
     PAYLOAD_FILE=${IG_THREADS_PAYLOAD:-"$(dirname "$0")/payload.zip"}
     [ -r "$PAYLOAD_FILE" ] || stop "找不到二進位工具檔：$PAYLOAD_FILE"
     payload_size=$(stat -c %s "$PAYLOAD_FILE")
-    payload_actual=$(hash "$PAYLOAD_FILE")
+    payload_actual=$(ig_sha256 "$PAYLOAD_FILE")
     printf 'PAYLOAD_FILE=%s\nPAYLOAD_BYTES=%s\nPAYLOAD_SHA256=%s\n' "$PAYLOAD_FILE" "$payload_size" "$payload_actual"
     [ "$payload_actual" = "$PAYLOAD_SHA" ] || stop "工具檔核對不符：expected=$PAYLOAD_SHA actual=$payload_actual bytes=$payload_size"
     cp "$PAYLOAD_FILE" "$WORK/payload.zip"
-    [ "$(hash "$WORK/payload.zip")" = "$PAYLOAD_SHA" ] || stop "複製後工具檔 hash 不符，已停止。"
+    [ "$(ig_sha256 "$WORK/payload.zip")" = "$PAYLOAD_SHA" ] || stop "複製後工具檔 hash 不符，已停止。"
 }
 resolve_apk() {
     capture /system/bin/pm path --user 0 "$1"
@@ -33,12 +33,12 @@ resolve_apk() {
 }
 snapshot_installed() {
     [ -r "$IG_PATH" ] || stop "目前 IG APK 無法讀取。"
-    BASE_SHA=$(hash "$IG_PATH")
+    BASE_SHA=$(ig_sha256 "$IG_PATH")
     BASE=$WORK/installed-before.apk
     cp "$IG_PATH" "$BASE"
-    [ "$(hash "$BASE")" = "$BASE_SHA" ] && [ "$(hash "$IG_PATH")" = "$BASE_SHA" ] || stop "備份期間 IG 已改動。"
+    [ "$(ig_sha256 "$BASE")" = "$BASE_SHA" ] && [ "$(ig_sha256 "$IG_PATH")" = "$BASE_SHA" ] || stop "備份期間 IG 已改動。"
     cp "$BASE" "$OUT/before_Instagram456_Piko.apk"
-    [ "$(hash "$OUT/before_Instagram456_Piko.apk")" = "$BASE_SHA" ] || stop "備份 hash 不符。"
+    [ "$(ig_sha256 "$OUT/before_Instagram456_Piko.apk")" = "$BASE_SHA" ] || stop "備份 hash 不符。"
     printf '%s\n' "$BASE_SHA" > "$OUT/before.sha256"
     say "已從目前安裝的 IG 建立備份；SHA256=$BASE_SHA"
 }
@@ -111,14 +111,14 @@ run_stage() {
 }
 LEGACY=$DOWNLOADS/IG_Piko_ThreadsFix_v0.1.1.sh
 if [ -r "$LEGACY" ]; then
-    printf 'LEGACY_011_BYTES=%s\nLEGACY_011_SHA256=%s\n' "$(stat -c %s "$LEGACY")" "$(hash "$LEGACY")" | tee "$OUT/legacy-source.log"
+    printf 'LEGACY_011_BYTES=%s\nLEGACY_011_SHA256=%s\n' "$(stat -c %s "$LEGACY")" "$(ig_sha256 "$LEGACY")" | tee "$OUT/legacy-source.log"
 fi
 load_payload
 "$BB" unzip -oq "$WORK/payload.zip" -d "$WORK"
-[ "$(hash "$WORK/threads-fix.jar")" = "$FIX_SHA" ] || stop "修補工具 hash 不符。"
-[ "$(hash "$WORK/helper.jar")" = "$HELPER_SHA" ] || stop "原 helper hash 不符。"
-[ "$(hash "$WORK/bootstrap.dex.jar")" = "$BOOT_SHA" ] || stop "ART bootstrap hash 不符。"
-[ "$(hash "$WORK/ks.keystore")" = a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551 ] || stop "原公開 build key hash 不符。"
+[ "$(ig_sha256 "$WORK/threads-fix.jar")" = "$FIX_SHA" ] || stop "修補工具 hash 不符。"
+[ "$(ig_sha256 "$WORK/helper.jar")" = "$HELPER_SHA" ] || stop "原 helper hash 不符。"
+[ "$(ig_sha256 "$WORK/bootstrap.dex.jar")" = "$BOOT_SHA" ] || stop "ART bootstrap hash 不符。"
+[ "$(ig_sha256 "$WORK/ks.keystore")" = a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551 ] || stop "原公開 build key hash 不符。"
 
 if [ "$MODE" = apply ]; then
     resolve_apk "$PKG"; IG_PATH=$APK_RESOLVED
@@ -134,14 +134,14 @@ else
     BEFORE_RECORD=$(dirname "$RESTORE")/before.sha256
     [ -r "$BEFORE_RECORD" ] || stop "該備份沒有 SHA256 紀錄。"
     RESTORE_SHA=$(tr -d '\r\n' < "$BEFORE_RECORD")
-    [ "$(hash "$RESTORE")" = "$RESTORE_SHA" ] || stop "備份與 SHA256 紀錄不符。"
+    [ "$(ig_sha256 "$RESTORE")" = "$RESTORE_SHA" ] || stop "備份與 SHA256 紀錄不符。"
 fi
 
 cache_ok() {
     [ -x "$1/java" ] && [ -r "$1/runtime/lib/modules" ] && [ -r "$1/host.jar" ] || return 1
-    [ "$(hash "$1/java")" = 66220f9a31a8717f0001371a21aba1520dd9b0d4f49422928636dd38dd9f2970 ] &&
-    [ "$(hash "$1/runtime/lib/modules")" = f076132b62772065686185c50a18271ad830cd1acbd1ba50bccde7157eb4e415 ] &&
-    [ "$(hash "$1/host.jar")" = 8565a5f087d4c238212c36b0b5e15d3e5bd5bc247aed8f62546bc04bb2d80ce2 ]
+    [ "$(ig_sha256 "$1/java")" = 66220f9a31a8717f0001371a21aba1520dd9b0d4f49422928636dd38dd9f2970 ] &&
+    [ "$(ig_sha256 "$1/runtime/lib/modules")" = f076132b62772065686185c50a18271ad830cd1acbd1ba50bccde7157eb4e415 ] &&
+    [ "$(ig_sha256 "$1/host.jar")" = 8565a5f087d4c238212c36b0b5e15d3e5bd5bc247aed8f62546bc04bb2d80ce2 ]
 }
 CACHE=
 for p in /data/local/tmp/IG_Piko_OneKey_* /data/local/tmp/IG_Piko_ThreadsFix_*; do
@@ -152,18 +152,18 @@ if [ -n "$CACHE" ]; then
 else
     MANAGER=
     for p in /data/local/tmp/IG_Piko_OneKey_*/manager.apk /data/local/tmp/IG_Piko_ThreadsFix_*/manager.apk; do
-        if [ -r "$p" ] && [ "$(hash "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; break; fi
+        if [ -r "$p" ] && [ "$(ig_sha256 "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; break; fi
     done
     if [ -z "$MANAGER" ]; then
         "$BB" find "$DOWNLOADS" -maxdepth 2 -type f -iname '*morphe*.apk' > "$WORK/managers.list"
         while IFS= read -r p; do
-            if [ "$(hash "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; break; fi
+            if [ "$(ig_sha256 "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; break; fi
         done < "$WORK/managers.list"
     fi
     if [ -z "$MANAGER" ]; then
         capture /system/bin/pm path app.morphe.manager
         p=$(printf '%s\n' "$CAPTURE_OUTPUT" | sed -n 's/^package://p' | head -n 1)
-        if [ -n "$p" ] && [ -r "$p" ] && [ "$(hash "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; fi
+        if [ -n "$p" ] && [ -r "$p" ] && [ "$(ig_sha256 "$p")" = "$MANAGER_SHA" ]; then MANAGER=$p; fi
     fi
     [ -n "$MANAGER" ] || stop "舊 JVM 已不在，也找不到原版 Morphe Manager 2.10.2 APK。請保留該下載檔再執行；不用重做 IG 補丁。"
     cp "$MANAGER" "$WORK/manager.apk"
@@ -193,9 +193,9 @@ run_stage "$WORK/patch.log" 300 /system/bin/env LD_LIBRARY_PATH="$CACHE/runtime/
     || stop "單點修補未通過驗證；IG 未被替換。"
 grep -q '^THREADS_FIX_APK_VERIFIED ' "$WORK/patch.log" || stop "輸出沒有完整驗證標記。"
 SIGNED=$WORK/Instagram_456_Piko_ThreadsFix_v0.1.apk
-[ -r "$SIGNED" ] && [ "$(hash "$SIGNED")" = "$(tr -d '\r\n' < "$WORK/output.sha256")" ] || stop "輸出 hash 不符。"
+[ -r "$SIGNED" ] && [ "$(ig_sha256 "$SIGNED")" = "$(tr -d '\r\n' < "$WORK/output.sha256")" ] || stop "輸出 hash 不符。"
 resolve_apk "$PKG"
-[ "$(hash "$APK_RESOLVED")" = "$BASE_SHA" ] || stop "修補期間已安裝 IG 改變，停止覆蓋。"
+[ "$(ig_sha256 "$APK_RESOLVED")" = "$BASE_SHA" ] || stop "修補期間已安裝 IG 改變，停止覆蓋。"
 cp "$SIGNED" "$OUT/Instagram_456_Piko_ThreadsFix_v0.1.apk"
 say "已驗證單點候選，覆蓋安裝；底欄偏好設定不改動。"
 capture /system/bin/am force-stop --user 0 "$PKG"

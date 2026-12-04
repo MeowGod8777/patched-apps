@@ -3,7 +3,8 @@ from pathlib import Path
 import base64, hashlib, os, subprocess, tempfile, zipfile, io, re
 
 root=Path(__file__).resolve().parents[1]
-with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.2.zip') as bundle:
+shell_exe=os.environ.get("IG_TEST_SHELL","sh")
+with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.3.zip') as bundle:
     assert bundle.testzip() is None
     source=bundle.read('run.sh').decode()
     payload=bundle.read('payload.zip')
@@ -45,7 +46,7 @@ sys.exit(1 if mode in ('fail','false_success') else 0)
     for mode in ('ok','fail','false_success','false_exit_zero'):
         received=p/(mode+'.bin')
         with (p/'caller.log').open('w') as f:
-            r=subprocess.run(['sh',str(script),str(apk),str(p),str(sink)],stdin=subprocess.DEVNULL,
+            r=subprocess.run([shell_exe,str(script),str(apk),str(p),str(sink)],stdin=subprocess.DEVNULL,
                              stdout=f,stderr=f,env=dict(os.environ,MODE=mode,SINK=str(received)))
         assert r.returncode==(0 if mode=='ok' else 7),(mode,(p/'caller.log').read_text())
         assert received.read_bytes()==apk.read_bytes()

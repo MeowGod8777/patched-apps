@@ -10,7 +10,7 @@
 
 - IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
 - **新增 active regression：IG → Threads 個人頁入口與貼文都失敗**；截圖確認「抱歉！我們無法載入網站。」。已對上 HushThreads #8 與 HushGram same-key signer 原始修法，但尚未取得本機候選執行結果。
-- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。0.1.0 因舊下載檔 guard 停止；0.1.1 因內嵌工具 hash guard 停止，均未修補／安裝。**目前候選為 `IG_Piko_ThreadsFix_v0.1.2.zip`**：移除腳本自我讀取／Base64 解碼，改用小型 loader 與二進位 payload。包裝／stdin loader、installed-source、cache、安裝 gate 測試通過，原 helper／DEX 修法不變；直接從已安裝 IG snapshot，JVM 可重用或由原版 Manager 2.10.2 重建，不改底欄 preference、不動 Threads。**手機端載入差異未定位，0.1.2 DEVICE PENDING**。
+- 新版 self-signature helper 不等同於舊跨 Meta App trust patch。0.1.0 因舊下載檔 guard 停止；0.1.1／0.1.2 因工具 hash guard 停止，均未修補／安裝。0.1.2 外層 ZIP／payload 大小正確、內層 digest 為空；已用實際 mksh 重現 `hash()` 撞預設 alias，直接 sha256sum 正確而同名函式呼叫空值。**目前可直接貼 `IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt` 原地改名接續，不需重下載；全新封裝為 0.1.3**。mksh／BusyBox ash／POSIX sh 皆通過改名後載入與損壞拒絕測試；snapshot／cache／安裝 gate 也於 mksh 和 ash 通過。Java payload 與 0.1.2 相同；保留資料與浮動底欄，**手機互跳仍 DEVICE PENDING**。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 

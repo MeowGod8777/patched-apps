@@ -35,9 +35,11 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 ## IG → Threads 接續候選（不重跑 Piko）
 
-目前使用 `IG_Piko_ThreadsFix_v0.1.2.zip`。下載到 Download，再在 Runner 貼上 [整段執行指令](IG_Piko_ThreadsFix_v0.1.2_RUN.txt)：該指令先核對外層 ZIP SHA-256，自動找既有 BusyBox、解壓到專用私有目錄，並以明確的 `IG_THREADS_PAYLOAD` 路徑執行小型 `run.sh`。不需要手動解壓。
+已下載且執行過 0.1.2 的使用者，直接在 Runner 貼上 [原地修正指令](IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt)，無需重新下載。它把現有 loader 的 `hash` 名稱改為 `ig_sha256` 後接續執行；完整 payload／APK 校驗保持不變。mksh 的預設 `hash` alias 會優先於同名函式，先前 Linux `sh` 測試漏掉這個差異。
 
-0.1.0 在舊下載成品 guard 就停止；0.1.1 則在讀取自身內嵌 Base64 後的 hash guard 停止。兩次均未進入此候選的 APK 修補／安裝。0.1.1 本機原檔與一般解碼 hash 都吻合，手機端原因尚未確定；不能直接說使用者下載損壞。0.1.2 移除整段自我讀取／Base64 解碼，改為二進位 ZIP 工具檔；仍保留完整 hash 核對，並新增實際檔案路徑、大小與 hash 診斷。
+全新入口為 `IG_Piko_ThreadsFix_v0.1.3.zip`，搭配 [整段執行指令](IG_Piko_ThreadsFix_v0.1.3_RUN.txt)。外層 SHA-256 `f1d4865d18b88e6ebbc5fae2bea1129e1d53ae865d3b4349d49383485685ca7c`，109,437 bytes；使用不同名的校驗函式。內層二進位 payload 與 0.1.2 逐位元組相同，沒有更改 Java／DEX 修法。入口仍先核對外層 ZIP、自動解壓並明確傳入 `IG_THREADS_PAYLOAD`。
+
+0.1.0 在舊下載成品 guard 就停止；0.1.1 和 0.1.2 均在工具 hash guard 停止，尚未修補／安裝。0.1.2 實機外層 ZIP SHA-256 正確、payload 為正確的 104,755 bytes，但兩項內層 `hash` 呼叫都回空值。已用實際 mksh R59c 重現「直接 sha256sum 正確、同名函式呼叫空值且 exit 0」；AOSP mksh 原始碼與 alias 優先順序測試也吻合。先前改 ZIP 未處理同名衝突；不能把這次錯誤歸因於使用者下載損壞。原地修正與 0.1.3 在實際 mksh／BusyBox ash／POSIX sh 載入測試均通過，實機互跳仍待驗收。
 
 0.1.2 沿用 0.1.1 的 installed-source 路線：直接查詢 user 0 已安裝的 IG，複製為本次 snapshot、另存 Download 備份及 SHA-256。來源與已安裝檔案必須保持相同；再核對 IG 456.0.0.53.78 / build 386214534、雙方既有 build key、精確 Piko helper fingerprint、輸出驗簽與 ZIP 保留。舊 `65eab2...` 只作歷史資訊。此次沒有再改動 helper／DEX 修補邏輯；所有 preference／浮動底欄設定不改。
 

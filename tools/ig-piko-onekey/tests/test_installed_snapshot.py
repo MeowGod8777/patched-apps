@@ -3,12 +3,13 @@ from pathlib import Path
 import hashlib,os,subprocess,tempfile,zipfile
 
 root=Path(__file__).resolve().parents[1]
-with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.2.zip') as bundle:
+shell_exe=os.environ.get("IG_TEST_SHELL","sh")
+with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.3.zip') as bundle:
     source=bundle.read('run.sh').decode()
 assert '20261204_113141' not in source
 assert 'BASE=/sdcard/Download/' not in source
 def function(name):
-    if name=='hash': return next(line for line in source.splitlines() if line.startswith('hash() {'))
+    if name=='ig_sha256': return next(line for line in source.splitlines() if line.startswith('ig_sha256() {'))
     start=source.index(name+'() {\n');end=source.index('\n}\n',start)+3
     return source[start:end]
 with tempfile.TemporaryDirectory() as td:
@@ -27,13 +28,13 @@ cp() {
         corrupt_backup:"$OUT/before_Instagram456_Piko.apk") printf broken > "$2";;
     esac
 }
-'''+function('hash')+'\n'+function('snapshot_installed')+'\nsnapshot_installed\n')
+'''+function('ig_sha256')+'\n'+function('snapshot_installed')+'\nsnapshot_installed\n')
     for mode in ('ok','mutate_source','corrupt_snapshot','corrupt_backup','missing'):
         apk.write_bytes(original)
         for parent in (work,out):
             for child in parent.iterdir(): child.unlink()
         if mode=='missing': apk.unlink()
-        r=subprocess.run(['sh',str(script),str(apk),str(work),str(out)],env=dict(os.environ,SNAPSHOT_MODE=mode),capture_output=True,text=True)
+        r=subprocess.run([shell_exe,str(script),str(apk),str(work),str(out)],env=dict(os.environ,SNAPSHOT_MODE=mode),capture_output=True,text=True)
         assert r.returncode==(0 if mode=='ok' else 7),(mode,r.stdout,r.stderr)
         if mode=='ok':
             expected=hashlib.sha256(original).hexdigest()
@@ -52,10 +53,10 @@ cp() {
     (valid/'runtime/lib/modules').symlink_to(cached/'runtime/lib/modules')
     (valid/'host.jar').symlink_to(cached/'host.jar')
     cache_script=p/'cache.sh'
-    cache_script.write_text('set -eu\n'+function('hash')+'\n'+function('cache_ok')+'\ncache_ok "$1"\n')
-    result=subprocess.run(['sh',str(cache_script),str(valid)],capture_output=True,text=True)
+    cache_script.write_text('set -eu\n'+function('ig_sha256')+'\n'+function('cache_ok')+'\ncache_ok "$1"\n')
+    result=subprocess.run([shell_exe,str(cache_script),str(valid)],capture_output=True,text=True)
     assert result.returncode==0,(result.stdout,result.stderr)
     (valid/'host.jar').unlink();(valid/'host.jar').write_bytes(b'corrupt host')
-    result=subprocess.run(['sh',str(cache_script),str(valid)],capture_output=True,text=True)
+    result=subprocess.run([shell_exe,str(cache_script),str(valid)],capture_output=True,text=True)
     assert result.returncode!=0
     print('PASS timestamp-independent cache lookup accepts real runtime hashes and rejects changed host')

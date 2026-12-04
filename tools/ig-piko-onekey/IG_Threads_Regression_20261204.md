@@ -32,7 +32,17 @@
 
 [HushGram InstagramSignature.java](https://github.com/SysAdminDoc/HushGram/blob/ba0a3f1938027af9f1c853da519f8782a820e84e/extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/InstagramSignature.java) 已實作 same-key family signers：同 key 的 Threads 交回 Threads 的原始 Meta 證書，讓 IG 自己的 trust table 判斷；不同 key 或其他 package 走原路徑。此次候選只移植該原理到 Threads，不移植其他 provider、登入、Play 或外部瀏覽器 hooks。
 
-## 單點接續候選 0.1.2
+## 單點接續候選：0.1.2 原地修正／0.1.3
+
+0.1.2 實機（`20261204_135341`）外層 SHA-256 與已發布 ZIP 完全一致；`LEGACY_011_BYTES=151919`、`PAYLOAD_BYTES=104755` 也正確，但兩項內層 digest 都為空字串。沒有進入 APK snapshot、修補或安裝，不能說使用者下載不完整。
+
+**根因重現：自訂 `hash()` 與 mksh 預設 `hash` alias 撞名。** 用實際 mksh R59c 執行已發布的函式，`sha256sum` 可輸出正確 digest，但 `$(hash "$file")` 為空且 exit 0。原 Linux `sh` 測試無此 alias，因此錯過。對照 [AOSP mksh main.c](https://android.googlesource.com/platform/external/mksh/+/95541002559cd8834d7093898453dcb3f5061b6e/src/main.c) 的 `hash=\\builtin alias -t` 與 [check.t aliases-funcdef](https://android.googlesource.com/platform/external/mksh/+/2e46594a0b7f5014d1a6751020dabe80e576c954/src/check.t)，alias 優先順序一致。沒有取得手機 shell 的版本字串或 xtrace；本機原樣重現與實機空值相符，不宣稱新增手機 trace。
+
+已發布 [原地修正指令](IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt)：只將現有 loader 的 `hash` 改名為 `ig_sha256`，沿用已解壓 payload，不需要再次下載。新建置版為 0.1.3，內層 payload 與 0.1.2 完全相同；外層 109,437 bytes、SHA-256 `f1d4865d18b88e6ebbc5fae2bea1129e1d53ae865d3b4349d49383485685ca7c`。沒有略過任何 hash／簽章／版本／安裝 gate。
+
+`tests/test_mksh_hash_collision.py` 取使用者指令的實際 sed 行改寫原 loader，再於實際 mksh R59c、BusyBox ash 1.35、POSIX sh 測試：原地修正版與 0.1.3 都接受正確二進位，拒絕截斷／損壞／缺少工具檔，完整保留 SHA 值。另將 stdin binary loader、installed snapshot／cache、pipe-only install gate 三組測試全部在 mksh 和 BusyBox ash 執行通過。測試二進位來自 Debian mksh 59c-43、busybox-static 1.35.0-4+deb12u1+b1 amd64 套件；測試可用 `IG_TEST_SHELL`、`MKSH_TEST_BIN`、`BUSYBOX_TEST_BIN` 指定執行檔。這是實際 Shell 的桌面回歸測試，不宣稱已在手機安裝候選。
+
+以下保留 0.1.0～0.1.2 的歷史記錄；目前互跳修法仍為 **DEVICE PENDING**。
 
 0.1.0 實機回報 `STOP: 先前已完成 APK 不在或 hash 不符。`，發生在任何修補或安裝之前。這行無法區分下載檔被移動／刪除或 bytes 不同；不能據此斷定已安裝 APK 已損毀。錯誤在腳本依賴舊下載成品，並非 Meta 互跳修法已被實機反證。
 
@@ -67,6 +77,6 @@
 - 0.1.2 delivery regression：確認外層／內層 ZIP CRC、程式固定 LF、binary payload hash 與 Runner 指令的外層 hash。取實際 `load_payload` 函式透過 `sh -s` 執行（`$0` 不是程式檔），明確的 payload 路徑仍可正確載入；截斷、損壞、缺少 binary 檔案均拒絕，含空白路徑可用。移植到 ZIP 內的 installed snapshot／cache 與實際安裝函式測試也通過。
 - 舊 self-reader 的 CR 標記行及非程式 `$0` 兩種失敗模式已在本機重現；這是流程脆弱點的測試，不是手機實際根因判定。本環境沒有 BusyBox，相關 shell 測試不能包裝成手機端 BusyBox 驗收。
 
-本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard，0.1.1 只到工具載入 guard；0.1.2 尚待手機執行，不能標記互跳修復成功。**
+本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard，0.1.1／0.1.2 只到工具載入 guard；mksh 原地修正與 0.1.3 尚待手機執行，不能標記互跳修復成功。**
 
 狀態：浮動底欄 DEVICE PASS；同 key Threads 接續候選完成離線驗證，DEVICE PENDING。

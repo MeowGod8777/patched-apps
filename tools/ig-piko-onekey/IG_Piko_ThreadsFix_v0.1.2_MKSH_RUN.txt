@@ -1,0 +1,6 @@
+su -c '
+set -e
+D=/data/local/tmp/ig_threads_fix_012
+sed "s/hash/ig_sha256/g" "$D/run.sh" > "$D/run-mksh-fixed.sh"
+IG_THREADS_PAYLOAD="$D/payload.zip" sh "$D/run-mksh-fixed.sh"
+'

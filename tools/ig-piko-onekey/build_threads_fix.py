@@ -3,7 +3,7 @@ from pathlib import Path
 import base64,hashlib,subprocess,zipfile
 
 ROOT=Path(__file__).resolve().parent
-VERSION='0.1.2'
+VERSION='0.1.3'
 BUILD=ROOT/'threads-fix-build'
 BUILD.mkdir(exist_ok=True)
 def run(*args):
@@ -74,7 +74,7 @@ script=template.replace('@PAYLOAD_SHA@',sha).replace('@FIX_SHA@',hashlib.sha256(
 delivery=BUILD/f'package-{VERSION}';delivery.mkdir(exist_ok=True)
 loader=delivery/'run.sh';loader.write_text(script);(delivery/'payload.zip').write_bytes(data)
 run('sh','-n',str(loader))
-readme='''IG Threads follow-up candidate 0.1.2.
+readme=f'''IG Threads follow-up candidate {VERSION}.
 Extract both files together. The loader reads payload.zip as a binary file; it
 does not read/decode its own script body. Run from Shizuku Runner with root.
 IG data/preferences stay in place; the Threads fix itself remains device pending.
@@ -87,10 +87,10 @@ bundle_sha=hashlib.sha256(out.read_bytes()).hexdigest()
 command="""su -c '
 set -e
 umask 077
-Z=/sdcard/Download/IG_Piko_ThreadsFix_v0.1.2.zip
+Z=/sdcard/Download/IG_Piko_ThreadsFix_v@VERSION@.zip
 H=$(sha256sum "$Z"); echo "ZIP_SHA256=${H%% *}"
 [ "${H%% *}" = """+bundle_sha+""" ] || { echo "ZIP 核對不符，已停止"; exit 1; }
-D=/data/local/tmp/ig_threads_fix_012
+D=/data/local/tmp/ig_threads_fix_@VERSION_DIR@
 mkdir -p "$D"
 chmod 700 "$D"
 for B in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox /system/bin/busybox; do
@@ -101,7 +101,8 @@ done
 IG_THREADS_PAYLOAD="$D/payload.zip" sh "$D/run.sh"
 '
 """
-(ROOT/'IG_Piko_ThreadsFix_v0.1.2_RUN.txt').write_text(command)
+command=command.replace('@VERSION@',VERSION).replace('@VERSION_DIR@',VERSION.replace('.',''))
+(ROOT/f'IG_Piko_ThreadsFix_v{VERSION}_RUN.txt').write_text(command)
 print('PAYLOAD_SHA256',sha,'ORIGINAL_METHOD_FP',fp)
 print('OUTPUT',out,'BYTES',out.stat().st_size,'SHA256',hashlib.sha256(out.read_bytes()).hexdigest())
 print('LOADER_BYTES',loader.stat().st_size)
