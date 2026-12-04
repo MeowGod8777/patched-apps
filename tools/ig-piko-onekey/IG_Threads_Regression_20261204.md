@@ -4,6 +4,8 @@
 
 狀態：**CLOSED／DEVICE PASS**。0.1.2 + mksh 原地改名修正已完成安裝，使用者確認 IG 的 Threads 個人頁入口與貼文「都可以跳轉了」。不代表另外驗收反向 Threads → IG 或未測入口。
 
+後續更新：同日 15:12 已將 Threads 由 Chiggi／434 覆蓋更新至 HushThreads 0.0.18／455.0.0.55.72，IG APK hash 不變，使用者再次確認按鈕與貼文都能跳轉。現行 Threads 基線為 455，見 [更新實機紀錄](Threads_Hush_455_UPDATE.md)。下文 434 為 IG 單點修正當時的基線。
+
 ## 2026-12-04 14:03 實機結案
 
 成功路徑為已下載的 0.1.2 ZIP + `IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt`；沒有要求重新下載或重跑 14 項 Piko 補丁。Job：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。
@@ -22,7 +24,7 @@
 
 已保存新成品：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`。同目錄的 `before_Instagram456_Piko.apk` 與 `before.sha256` 是修正前備份。只紀錄使用者提供的公開建置摘要與結果；未上傳手機 APK 或取得完整 log 檔。
 
-收尾：使用者後續執行清理並回報 `CLEANUP_DONE`，明確保留上述成功目錄。今天的 IG 建置／JVM cache、失敗工作與舊腳本／ZIP 已清除；原始下載、Morphe、補丁、簽章檔和已安裝 App 資料不改動。本輪沒有更新 Threads，仍為已驗收的 434。清理結果已記錄，沒有另外量測回收空間或重新驗收 App。
+當時的部分清理：使用者後續執行清理並回報 `CLEANUP_DONE`，明確保留上述成功目錄。指定的 IG 建置／JVM cache、失敗工作與舊腳本／ZIP 已按指令清除；原始下載、Morphe、補丁、簽章檔都有保留，不能說所有下載檔已清完。該步驟本身未更新 Threads，當時仍為 434；之後的 455 更新與互跳驗收見上方連結。沒有量測回收空間。
 
 這次實機通過涵蓋 mksh 改名接續、來源／peer／DEX／archive／簽章檢查、安裝和兩個 IG → Threads 入口。腳本不改 preference、Threads 或 App 資料；浮動底欄是先前已確認的功能。0.1.3 二進位 payload 與成功路徑相同，整份入口未額外重跑；rollback 和玻璃模糊程度未另行驗收。
 

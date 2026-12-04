@@ -1,8 +1,8 @@
 # Threads 更新選項（2026-12-04，Asia/Taipei）
 
-手機現況：Chiggi 修補的 `com.instagram.barcelona`，434.0.0.41.74 / build 510406907。IG 修正後個人頁入口與貼文跳轉已實機通過；本次查詢尚未更新 Threads。
+手機現況：HushThreads 0.0.18 修補的 `com.instagram.barcelona`，455.0.0.55.72 / build 512508369。2026-12-04 15:12 已完成同包名、同簽章覆蓋安裝，IG 未變，個人頁入口與貼文跳轉均實機通過。原 Chiggi／434 為升級前基線。
 
-**最新進度**：使用者重新明確要求「重新再一次，先更新脆」。現已完成 Threads 455 / HushThreads 0.0.18 的完整 APK 建置、原 key 簽名、獨立驗簽與安裝指令測試，準備直接交付可安裝 APK；不再要求手機重建 JVM。詳細 [Threads_Hush_455_UPDATE.md](Threads_Hush_455_UPDATE.md)。手機安裝及更新後互跳尚未回報，仍為 DEVICE PENDING，不能把準備完成說成已更新。
+**最新進度**：使用者重新明確要求先更新 Threads 後，已交付完整建置與獨立驗簽的 455 APK。手機回報 `Success`、`THREADS_INSTALL_VERIFIED`、`IG_UNCHANGED`，使用者確認「都可以跳轉」，故安裝及兩種 IG 入口為 **DEVICE PASS**。詳細 [Threads_Hush_455_UPDATE.md](Threads_Hush_455_UPDATE.md)。本次下載 APK／腳本／新備份尚未進一步清理，不把更新成功當成所有下載檔清理完成。
 
 ## 同套修補與另一套方案
 
@@ -17,9 +17,9 @@
 
 ## 保留目前互跳與安裝資料的條件
 
-若選擇改用 HushThreads，保留正式 package `com.instagram.barcelona`、不選 rename／clone，並沿用 repo 已公開追蹤的原 build key（證書 SHA-256 `7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c`）。現有 IG 單點 helper 對這個 package／key 執行映射，沒有固定 Threads 434 版本條件；這是來源判斷，455 實際互跳仍需更新後驗收。覆蓋安裝只能在輸入原版 Meta 簽章、版本、輸出 key 與 package 全部核對通過後進行，不應解除安裝或清資料。
+本次改用 HushThreads 時保留正式 package `com.instagram.barcelona`、排除 rename／clone，沿用 repo 原 build key（證書 SHA-256 `7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c`）。現有 IG 單點 helper 對這個 package／key 執行映射，沒有固定 Threads 434 版本條件；這層映射在 455 安裝後已通過兩個 IG 入口的實機驗收。輸入原版 Meta 簽章、版本、輸出 key、package 與安裝後完整 hash 均核對；腳本未解除安裝或清資料。
 
-使用者詢問清理範圍與升級互跳風險後，已執行 IG 收尾清理並回報 `CLEANUP_DONE`；成功 APK、修正前備份與最後紀錄保留於 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。這輪沒有更新 Threads，現況維持已通過互跳的 Chiggi／434。清理僅觸及 IG 建置工作檔；不涉及已安裝 App、登入資料或浮動底欄 preference。
+使用者先前已執行 IG 部分清理並回報 `CLEANUP_DONE`；成功 APK、修正前備份與最後紀錄保留於 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。那一步沒有更新 Threads，當時仍為 Chiggi／434；之後使用者重新要求先更新，才完成上方 15:12 的 455 安裝。IG 清理只觸及指定工作檔，原始下載、Morphe、補丁與簽章檔均有保留，不能宣稱 Download 全部清乾淨。
 
 今天的 IG JVM cache 已清除，若之後決定更新 Threads，不能再假定可重用該 cache；原始下載檔、Morphe、補丁與原 build key 仍保留，可按新建置需求準備。未量測清理回收的空間。
 

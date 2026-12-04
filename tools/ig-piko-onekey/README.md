@@ -37,11 +37,13 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 安裝、寫旗標、浮動底欄外觀與 IG → Threads 的兩種入口皆已確認。詳見 [互跳 regression 結案紀錄](IG_Threads_Regression_20261204.md)；修法沿用 HushGram same-key signer 原理，實機結果已補齊。
 
-## Threads 更新：455 成品與覆蓋安裝入口已備妥
+## Threads 更新：455 已覆蓋安裝，IG 互跳 DEVICE PASS
 
 使用者已重新要求先更新 Threads。已在此處對原版 455.0.0.55.72 / 512508369 完整套用 HushThreads 0.0.18 的 21 項預設補丁、以原 repo build key 簽名、獨立驗簽並保留原正式包名。產物 `Threads_455.0.0.55.72_Hush_0.0.18_iQOO12Pro.apk`，SHA-256 `6998a8b848a0e527d93c24a48cf93f2de0cd44e711999dcda763fbd46d11e510`。完整 APK 已交付準備，不需手機再解 JVM 或跑補丁。
 
-下載 APK 與 [Threads_Hush_455_Install_v0.1.sh](Threads_Hush_455_Install_v0.1.sh) 到 Download，執行 `su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'`。它核對成品／IG、備份目前 Threads APK，以已驗證的 root pipe／`-- -` 覆蓋安裝，再核對安裝後 APK 與 IG 未變。**手機尚未執行此更新；目前已安裝 Threads 仍為 434，455 安裝與互跳為 DEVICE PENDING。** 詳見 [Threads 455 更新紀錄](Threads_Hush_455_UPDATE.md)。
+本機已透過 [Threads_Hush_455_Install_v0.1.sh](Threads_Hush_455_Install_v0.1.sh) 完成安裝，實機工作 `/sdcard/Download/Threads_Hush_OneKey/20261204_151240` 回報 `Success`、`THREADS_INSTALL_VERIFIED version=455.0.0.55.72 build=512508369` 與 `IG_UNCHANGED`；使用者確認按鈕、貼文「都可以跳轉」。**手機目前為 Threads 455 + HushThreads 0.0.18，更新與這兩個入口 DEVICE PASS。** 詳見 [Threads 455 更新紀錄](Threads_Hush_455_UPDATE.md)。
+
+重現入口：下載成品 APK 與腳本到 Download，執行 `su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'`。已完成裝置不需重跑。修正前 Threads APK／hash 與 install log 保留於上述 15:12 目錄；本次新下載的 APK／腳本和備份尚未執行進一步清理。
 
 ## IG → Threads 修法與接續腳本（已完成裝置不需重跑）
 
@@ -63,9 +65,9 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**2026-12-04 使用者已執行本文貼上的清理指令並回報 `CLEANUP_DONE`，成功結果／備份／紀錄保留於上述目錄；收尾清理 DEVICE PASS。** 沒有另外採集回收空間數字。
 
-今天的 IG 工作目錄與 JVM cache 已清除，後續建置不要再假設舊 cache 仍存在；可從保留的原版 Morphe Manager APK 重建。成功成品已安裝於 App 自己的安裝目錄，不依賴這些工作檔執行。這輪沒有更新 Threads。
+今天的 IG 工作目錄與 JVM cache 已清除，後續建置不要再假設舊 cache 仍存在；可從保留的原版 Morphe Manager APK 重建。成功成品已安裝於 App 自己的安裝目錄，不依賴這些工作檔執行。該次 IG 清理本身沒有更新 Threads；後續 15:12 已另行完成 Threads 455 更新。
 
-Threads 更新選項見 [2026-12-04 版本評估](Threads_Update_Assessment_20261204.md)；現在手機仍是已驗收的 Chiggi／Threads 434。
+Threads 更新選項與過程見 [2026-12-04 版本評估](Threads_Update_Assessment_20261204.md)；手機目前已是經安裝和 IG 互跳驗收的 HushThreads／Threads 455。
 
 ## 已解決的安裝問題與接續路徑
 

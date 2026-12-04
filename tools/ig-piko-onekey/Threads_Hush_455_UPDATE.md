@@ -1,6 +1,23 @@
 # V2329A：Threads 434 → 455 覆蓋更新
 
-日期：2026-12-04（Asia/Taipei）。**建置／簽章／安裝腳本測試完成；手機尚未執行更新。**
+日期：2026-12-04（Asia/Taipei）。**DEVICE PASS：Threads 455 覆蓋安裝完成，IG 按鈕與貼文跳轉均已驗收。**
+
+## 15:12 實機驗收
+
+使用者回報：
+
+```text
+[Threads Update] 成品 SHA-256 已核對。
+[Threads Update] 已備份目前 APK，開始同包名、同簽章覆蓋安裝。
+Success
+THREADS_INSTALL_VERIFIED version=455.0.0.55.72 build=512508369
+IG_UNCHANGED
+LOG_DIR=/sdcard/Download/Threads_Hush_OneKey/20261204_151240
+```
+
+使用者接續確認「都可以跳轉」，對應本次要求驗收的 IG 個人頁 Threads 按鈕與 Threads 貼文入口。這證明安裝後兩種 IG → Threads 路徑可用；沒有將其擴張成反向跳轉、全部 HushThreads 功能、登入資料逐項或 rollback 的額外驗收。
+
+目前手機為 Threads 455.0.0.55.72 / 512508369 + HushThreads 0.0.18；安裝後完整 APK hash 與交付的 `6998a8…11e510` 吻合。IG 完整 hash 仍是既有 `d3201f…30e3c3`，沒有重新修補或替換 IG。修正前 Threads APK 和 hash 保存在上述目錄的 `before_Threads.apk`、`before.sha256`；本次 install 結果在 `install.log`。沒有收到本次更新檔案清理回報，下載 APK／腳本／備份尚未再清理。
 
 使用者已重新明確要求「重新再一次，先更新脆」。本輪先交付可安裝 APK，不再讓手機解壓 JVM 或執行全部補丁。原包名 `com.instagram.barcelona`、原 repo build key 與正常版本碼保留；IG APK 不修改。
 
@@ -16,7 +33,7 @@
 | 排除 | Change app/package name、Change version code、Remove share targets、Trust user-added certificates |
 | 原生函式庫 | 81 個 entry 與原版逐一 SHA-256 相同；stored ZIP data offset 為 16 KiB 對齊，ELF LOAD alignment 至少 16 KiB |
 | 獨立驗簽 | AOSP apksigner 對 API 28～37 驗簽通過，單一原 repo certificate、APK v2 |
-| 互跳 helper | 產物包含 HushThreads `ThreadsSignature` 與 `FamilySignatureTrust`；目前 IG d3201f… 內已有同 key Threads 映射。實際互跳須安裝後驗收 |
+| 互跳 helper | 產物包含 HushThreads `ThreadsSignature` 與 `FamilySignatureTrust`；IG d3201f… 內保留既有同 key 映射。手機安裝後按鈕與貼文跳轉均 DEVICE PASS |
 
 完整公開摘要：[build receipt](Threads_Hush_455_Build_Receipt_20261204.json)。APK 私下交付使用者，不將大型二進位檔或個人檔案下載位置加入 Git。
 
@@ -32,7 +49,7 @@ su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'
 
 只有同時得到 exit 0、獨立 `Success` 行、安裝後 APK hash 完全相同及 IG hash 未變，才回報 `THREADS_INSTALL_VERIFIED` 和 `IG_UNCHANGED`。Android 已成功後若額外核對出錯，會明說 Threads 已安裝，不能誤稱尚未安裝。備份／紀錄在 `Download/Threads_Hush_OneKey/<時間>/`。APK 備份不代表已備份 App 登入資料，也不保證跨版本降版可直接回復；目前沒有提供或驗收自動降版。
 
-完成後驗收：Threads 能開啟並正常使用；從 IG 點個人頁 Threads 入口與一則 Threads 貼文都能跳轉。**目前沒有手機結果，不得將建置完成記成手機已更新或互跳已通過。**
+本次實際完成的驗收：Android 安裝 Success、完整安裝後 APK hash 吻合、IG 未變，以及使用者確認兩個 IG → Threads 入口均可跳轉。**手機更新與上述互跳已通過；其他功能保持各自的未測狀態。** 已完成裝置不需要再執行安裝腳本。
 
 ## 輸入與重建
 

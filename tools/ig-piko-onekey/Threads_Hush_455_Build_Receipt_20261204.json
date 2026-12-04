@@ -1,5 +1,5 @@
 {
-  "status": "BUILT_AND_VERIFIED_DEVICE_INSTALL_PENDING",
+  "status": "DEVICE_INSTALL_AND_IG_LINKS_PASS",
   "date": "2026-12-04",
   "device": "V2329A SDK37",
   "package": "com.instagram.barcelona",
@@ -86,10 +86,28 @@
       "real BusyBox ash 1.35"
     ],
     "testCases": 18,
-    "deviceExecution": "PENDING",
+    "deviceExecution": "PASS",
     "backsUpInstalledApk": true,
     "usesInPlaceUpdate": true,
     "pipeOnlyPackageManagerFds": true,
     "igApkChanged": false
+  },
+  "deviceResult": {
+    "date": "2026-12-04",
+    "timezone": "Asia/Taipei",
+    "job": "/sdcard/Download/Threads_Hush_OneKey/20261204_151240",
+    "androidResult": "Success",
+    "version": "455.0.0.55.72",
+    "versionCode": 512508369,
+    "installedApkSha256Verified": true,
+    "igUnchanged": true,
+    "igProfileThreadsButton": "USER_CONFIRMED_PASS",
+    "igThreadsPost": "USER_CONFIRMED_PASS",
+    "userConfirmation": "都可以跳轉",
+    "backupApk": "before_Threads.apk",
+    "backupHash": "before.sha256",
+    "installLog": "install.log",
+    "newDownloadCleanup": "NOT_PERFORMED",
+    "otherFeatures": "NOT_SEPARATELY_VERIFIED"
   }
 }
