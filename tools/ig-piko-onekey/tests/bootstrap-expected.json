@@ -1,0 +1,22 @@
+{
+  "assets/jvm/arm64-v8a.zip.xz": {
+    "output": "runtime.zip",
+    "size": 25581320,
+    "sha256": "0be97f3febc57e13added4f0a932bf985a2e0c9e5ec0fe86c17400bc06a20771"
+  },
+  "assets/jvm/modules.xz": {
+    "output": "runtime/lib/modules",
+    "size": 40544639,
+    "sha256": "f076132b62772065686185c50a18271ad830cd1acbd1ba50bccde7157eb4e415"
+  },
+  "assets/jvm/patcher-host.jar.xz": {
+    "output": "host.jar",
+    "size": 21279338,
+    "sha256": "8565a5f087d4c238212c36b0b5e15d3e5bd5bc247aed8f62546bc04bb2d80ce2"
+  },
+  "lib/arm64-v8a/libjava_exec.so": {
+    "output": "java",
+    "size": 6176,
+    "sha256": "66220f9a31a8717f0001371a21aba1520dd9b0d4f49422928636dd38dd9f2970"
+  }
+}

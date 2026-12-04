@@ -1,18 +1,18 @@
-# IG Piko OneKey 0.1.0
+# IG Piko OneKey 0.1.1
 
 供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
 沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
 
 ## 下載與執行
 
-下載本目錄的 `IG_Piko_OneKey_v0.1.0.sh` 到 `/sdcard/Download/`。
+下載本目錄的 `IG_Piko_OneKey_v0.1.1.sh` 到 `/sdcard/Download/`。
 在 Shizuku Runner 貼上：
 
 ```sh
-su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh'
+su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.1.sh'
 ```
 
-需要目前已取得的臨時 Root，以及 KernelSU/Magisk 提供、包含 `unxz` 的 BusyBox。
+需要目前已取得的臨時 Root，以及 KernelSU/Magisk 提供、提供基本檔案操作的 BusyBox（不再使用 BusyBox 的 XZ 解碼器）。
 腳本不安裝新的 Root／Zygisk／LSPosed 模組，不重開機，不解除安裝 IG、不清除其資料。
 修補過程需保持 Runner 執行；輸出與紀錄在 `Download/IG_Piko_OneKey/<時間>/`。
 
@@ -30,7 +30,7 @@ su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh'
 ## 執行行為
 
 1. 核對裝置、user、空間與 BusyBox；逐一核對 Manager、Piko、keystore 的完整 SHA-256。
-2. 從已下載的 Manager APK 解開其原始 arm64 JVM 和 patcher host，不修改 Morphe App 資料。
+2. 以內附 XZ for Java 1.10 解碼器在 Android ART / app_process 解開原始 arm64 JVM 與 patcher host；支援 ARM64 BCJ，逐一驗證四份產物的 size 與 SHA-256。每 8 MiB 輸出進度，啟動準備有 180 秒上限；不修改 Morphe App 資料。
 3. 在 Download 中用 manifest 辨識 IG 456 / 386214534；bundle 的所有 APK splits 都驗證 Meta 原簽章，避免把已修補 APK 再修補。
 4. 核對目前已安裝 IG 的簽章與原 build key 相同，再載入 Piko、核對 14 項 explicit patch 及 `originalSignersPatch` dependency。
 5. 以官方 `PatchRequest` / `HostCommand` JSON 協定執行原始 host；要求 14 項成功、正確完成事件與無失敗，不能只靠程序 exit 0 判定成功。
@@ -57,16 +57,24 @@ su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh'
 Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這份既有公開 key 原樣轉成 PKCS12，放入小型 helper；沒有產生新簽章。輸入 BKS 的 hash 以及手機目前 IG 的證書都必須通過，才允許使用此相容格式。
 `resources/compat-signing.p12.b64` 是這份公開 key 的格式轉換，沒有任何使用者私有 keystore。
 
+## 0.1.0 啟動失敗與 0.1.1 修正
+
+2026-12-04 使用者實機回報：`unxz: corrupted data`，發生在 JVM bootstrap，尚未執行 IG 修補或安裝。0.1.0 不可列為日用可用。
+
+原始 `arm64-v8a.zip.xz` 的 filter chain 為 ARM64 BCJ + LZMA2（32 MiB dictionary）及 CRC64。BusyBox 1.36.1 的 BCJ decoder 不含 ARM64 filter，會以 unsupported filter 拒絕有效資料。手機 BusyBox 的確切版本未採集，但錯誤與此相容性邊界一致。0.1.0 原測試只驗證桌面解壓，漏驗手機 bootstrap decoder。
+
+0.1.1 將完整解碼器編譯成 Android DEX 並內嵌於同一腳本，先由系統 ART 啟動，因此不需要先有 Java/JVM，也不依賴 BusyBox XZ 支援。已用**同一份原始 Manager APK**完整解開全部三個 XZ assets、核對全部四份結果 size/SHA-256，並補做 truncated stream / zip traversal / 錯誤 APK 拒絕檢查。手機 ART 啟動與後續實際修補仍待使用者首次執行，尚非 DEVICE PASS。
+
 ## 離線驗證範圍
 
 - 18 項測試：實際 APK manifest／簽章驗證、真實 Piko 14 項選取與 signer dependency、BKS→PKCS12 證書一致與 APK 重簽驗證、不同舊簽章／錯誤 package／錯誤 build／假下載頁拒絕、未完成或失敗事件拒絕、XML 保留／重複執行／拒絕外部實體。
 - 實際 Manager host：在桌面 JVM 透過相同 JSON 協定跑無補丁 APK 寫出路徑，確認 `finished/failure=null` 並產生可解析 APK。
-- shell 語法、內嵌 helper 解碼與雜湊、Manager arm64 runtime 資產路徑已檢查。
+- shell 語法、內嵌 payload／helper／DEX 解碼與雜湊已檢查；0.1.1 新 bootstrap 已解出原始 Manager 全部 runtime assets，四份輸出均比對 SHA-256。
 - **尚未在 V2329A 執行 arm64 JVM、實際 IG 456 的 14 項修補、Android 覆蓋安裝與底欄視覺驗收。不得把這份腳本標記為 DEVICE PASS。**
 
 ## 重建與測試
 
-需 Java 21+ 的 compiler/jar modules；準備 `vendor/morphe-manager-2.10.2.apk`，將其 `assets/jvm/patcher-host.jar.xz` 解開成 `vendor/host.jar`。
+需 Java 21+ 的 compiler/jar modules；bootstrap 編譯另需 `vendor/xz-1.10.jar` 與 Google 的 `vendor/r8-8.3.37.jar`。準備 `vendor/morphe-manager-2.10.2.apk`，將其 `assets/jvm/patcher-host.jar.xz` 解開成 `vendor/host.jar`。
 保留此目錄的 resources，執行 `python3 build_onekey.py` 即可重建同一組 Java source 與 shell template。
 測試另需原 `vendor/ks.keystore` 與 `vendor/patches-3.12.0-dev.7.mpp`，以 `tests/OneKeyTests.java` 執行。
 `src/ConvertPublicKey.java` 僅用於 build-time 的公開 BKS 轉換，需 Bouncy Castle；手機不需額外 Java、Termux 或 Bouncy Castle 下載。
@@ -79,3 +87,5 @@ Manager 的 shrunk host 不含 BKS provider mappings，因此 build-time 將這�
 - [Piko 固定 catalog](https://github.com/crimera/piko/blob/v3.12.0-dev.7/docs/mappings/piko_recommended_flags_v3.json) 與 [Instagram 原始證書](https://github.com/crimera/piko/blob/v3.12.0-dev.7/extensions/instagram/src/main/java/app/morphe/extension/instagram/utils/InstagramSignature.java)。catalog 為 Piko 原始資料，依其 GPL-3.0 授權及 NOTICE 使用。
 
 原本 `config.toml` 的 IG／Threads targets 和已驗證日用基線不因腳本產生而變更。
+
+XZ bootstrap 來源：[XZ for Java](https://tukaani.org/xz/java.html)、[1.10 Maven artifact](https://repo.maven.apache.org/maven2/org/tukaani/xz/1.10/)、[BusyBox 1.36.1 BCJ decoder](https://github.com/mirror/busybox/blob/1_36_1/archival/libarchive/unxz/xz_dec_bcj.c)。XZ upstream 的 license 資料隨內嵌 payload 保存。

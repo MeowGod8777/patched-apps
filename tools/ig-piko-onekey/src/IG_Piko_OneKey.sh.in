@@ -1,14 +1,16 @@
 #!/system/bin/sh
-# IG Piko OneKey 0.1.0 — V2329A, main Android user, existing Piko APK.
+# IG Piko OneKey 0.1.1 — V2329A, main Android user, existing Piko APK.
 # Uses the unchanged JVM and patcher host in Morphe Manager 2.10.2.
 # No network, app-data wipe, uninstall, mount module, or reboot.
 set -eu
 umask 077
-VERSION=0.1.0
+VERSION=0.1.1
 MANAGER_SHA=51f182516d93f46bf783e9e1878301ca9153cc3c44dc22f0d0a882f1469e4226
 PATCH_SHA=91c76897c7f05feffd7bc0363796d44d06a96341edfaf0956a11d3c36f748fae
 KEY_SHA=a399c9779776fd78c5a435c3d311196cee87fadea22756b54a4fdf977924a551
 HELPER_SHA=@HELPER_SHA@
+PAYLOAD_SHA=@PAYLOAD_SHA@
+BOOTSTRAP_SHA=@BOOTSTRAP_SHA@
 DOWNLOADS=${IG_DOWNLOADS:-/sdcard/Download}
 PKG=com.instagram.android
 SELF=$0
@@ -20,7 +22,7 @@ INSTALLED=0
 
 die() { echo "STOP: $*" >&2; exit 1; }
 say() { echo "[IG OneKey] $*"; }
-[ "$(id -u)" = 0 ] || die "請在 Shizuku Runner 用 su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.0.sh' 執行。"
+[ "$(id -u)" = 0 ] || die "請在 Shizuku Runner 用 su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.1.sh' 執行。"
 [ "$(getprop ro.product.model)" = V2329A ] || die "此版本只適用 V2329A。"
 [ "$(getprop ro.build.version.sdk)" = 37 ] || die "此版本以目前 Android 17 / SDK 37 為範圍。"
 [ "$(am get-current-user | tr -d '\r\n')" = 0 ] || die "請在手機主要使用者（user 0）執行。"
@@ -29,13 +31,14 @@ case "$(getprop ro.product.cpu.abi)" in arm64-v8a) ;; *) die "需要 arm64-v8a�
 
 BB=
 for b in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox /system/bin/busybox; do
-    if [ -x "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unxz; then BB=$b; break; fi
+    if [ -x "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unzip; then BB=$b; break; fi
 done
 if [ -z "$BB" ]; then
     b=$(command -v busybox 2>/dev/null || true)
-    if [ -n "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unxz; then BB=$b; fi
+    if [ -n "$b" ] && "$b" --list 2>/dev/null | /system/bin/grep -qx unzip; then BB=$b; fi
 fi
-[ -n "$BB" ] || die "找不到支援 unxz 的 BusyBox；未改動 IG。把這行回傳即可。"
+[ -n "$BB" ] || die "找不到 KernelSU/Magisk BusyBox；未改動 IG。"
+[ -x /system/bin/app_process ] || die "找不到 Android app_process；未改動 IG。"
 mkdir "$LOCK" 2>/dev/null || die "另一個工作可能仍在執行：$LOCK"
 
 finish() {
@@ -43,7 +46,7 @@ finish() {
     trap - EXIT INT TERM HUP
     if [ -n "$PATCH_PID" ] && kill -0 "$PATCH_PID" 2>/dev/null; then kill "$PATCH_PID" 2>/dev/null || true; fi
     if [ -n "$OUT" ] && [ -n "$WORK" ] && [ -d "$WORK" ]; then
-        for n in events.jsonl jvm.log prepare.log signing.log plan.json request.json output.sha256; do
+        for n in bootstrap.log events.jsonl jvm.log prepare.log signing.log plan.json request.json output.sha256; do
             [ ! -f "$WORK/$n" ] || "$BB" cp "$WORK/$n" "$OUT/$n" 2>/dev/null || true
         done
     fi
@@ -56,6 +59,7 @@ finish() {
         fi
         [ -z "$OUT" ] || echo "LOG_DIR=$OUT" >&2
         if [ -n "$WORK" ]; then
+            [ ! -f "$WORK/bootstrap.log" ] || "$BB" tail -n 12 "$WORK/bootstrap.log" >&2
             [ ! -f "$WORK/jvm.log" ] || "$BB" tail -n 12 "$WORK/jvm.log" >&2
             [ ! -f "$WORK/prepare.log" ] || "$BB" tail -n 12 "$WORK/prepare.log" >&2
             [ ! -f "$WORK/signing.log" ] || "$BB" tail -n 12 "$WORK/signing.log" >&2
@@ -101,19 +105,38 @@ BASE=$("$BB" head -n 1 "$WORK/installed-paths")
 "$BB" cp "$MANAGER" "$WORK/manager.apk"
 "$BB" cp "$PATCH" "$WORK/patches.mpp"
 "$BB" cp "$KEY" "$WORK/ks.keystore"
-"$BB" sed '1,/^__IG_HELPER_BASE64__$/d' "$SELF" | "$BB" base64 -d > "$WORK/helper.jar"
+"$BB" sed '1,/^__IG_PAYLOAD_BASE64__$/d' "$SELF" | "$BB" base64 -d > "$WORK/payload.zip"
+[ "$("$BB" sha256sum "$WORK/payload.zip" | "$BB" cut -d ' ' -f 1)" = "$PAYLOAD_SHA" ] || die "腳本內容不完整，請重新下載。"
+"$BB" unzip -oq "$WORK/payload.zip" -d "$WORK"
 [ "$("$BB" sha256sum "$WORK/helper.jar" | "$BB" cut -d ' ' -f 1)" = "$HELPER_SHA" ] || die "腳本內容不完整，請重新下載。"
+[ "$("$BB" sha256sum "$WORK/bootstrap.dex.jar" | "$BB" cut -d ' ' -f 1)" = "$BOOTSTRAP_SHA" ] || die "Bootstrap 內容不完整。"
 
-say "解開 Morphe 內建 JVM（第一次需要一點時間）…"
-mkdir -p "$WORK/runtime"
-"$BB" unzip -p "$WORK/manager.apk" assets/jvm/arm64-v8a.zip.xz > "$WORK/runtime.zip.xz"
-"$BB" unxz -c "$WORK/runtime.zip.xz" > "$WORK/runtime.zip"
-"$BB" unzip -oq "$WORK/runtime.zip" -d "$WORK/runtime"
-"$BB" unzip -p "$WORK/manager.apk" assets/jvm/modules.xz > "$WORK/modules.xz"
-"$BB" unxz -c "$WORK/modules.xz" > "$WORK/runtime/lib/modules"
-"$BB" unzip -p "$WORK/manager.apk" assets/jvm/patcher-host.jar.xz > "$WORK/host.jar.xz"
-"$BB" unxz -c "$WORK/host.jar.xz" > "$WORK/host.jar"
-"$BB" unzip -p "$WORK/manager.apk" lib/arm64-v8a/libjava_exec.so > "$WORK/java"
+say "使用內附 ARM64 BCJ 解碼器準備 JVM；最長 180 秒…"
+chmod 400 "$WORK/bootstrap.dex.jar"
+CLASSPATH=$WORK/bootstrap.dex.jar /system/bin/app_process /system/bin IGBootstrap "$WORK/manager.apk" "$WORK" > "$WORK/bootstrap.log" 2>&1 &
+PATCH_PID=$!
+BOOT_STARTED=$("$BB" date +%s)
+BOOT_LAST=
+while kill -0 "$PATCH_PID" 2>/dev/null; do
+    L=$("$BB" tail -n 1 "$WORK/bootstrap.log")
+    if [ -n "$L" ] && [ "$L" != "$BOOT_LAST" ]; then echo "$L"; BOOT_LAST=$L; fi
+    NOW=$("$BB" date +%s)
+    if [ "$((NOW - BOOT_STARTED))" -ge 180 ]; then
+        kill "$PATCH_PID" 2>/dev/null || true
+        "$BB" sleep 1
+        kill -9 "$PATCH_PID" 2>/dev/null || true
+        wait "$PATCH_PID" 2>/dev/null || true
+        PATCH_PID=
+        die "JVM 準備超過 180 秒，已停止；IG 未更新。"
+    fi
+    "$BB" sleep 2
+done
+BOOT_STATUS=0
+wait "$PATCH_PID" || BOOT_STATUS=$?
+PATCH_PID=
+"$BB" cat "$WORK/bootstrap.log"
+[ "$BOOT_STATUS" = 0 ] || die "JVM 解壓失敗（$BOOT_STATUS）；IG 未更新。"
+"$BB" grep -qx 'BOOTSTRAP_PASS assets=4 sha256=verified' "$WORK/bootstrap.log" || die "JVM 解壓缺少完整驗證結果。"
 chmod 700 "$WORK/java"
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
@@ -213,4 +236,4 @@ case "$COMPONENT" in "$PKG"/*) am start --user 0 -n "$COMPONENT" >/dev/null 2>&1
     "$WORK/unsigned.apk" "$WORK/merged.apk" "$WORK/runtime.zip" "$WORK/runtime.zip.xz" "$WORK/modules.xz" \
     "$WORK/host.jar.xz" "$WORK/manager.apk" "$WORK/patches.mpp" "$SIGNED"
 exit 0
-__IG_HELPER_BASE64__
+__IG_PAYLOAD_BASE64__
