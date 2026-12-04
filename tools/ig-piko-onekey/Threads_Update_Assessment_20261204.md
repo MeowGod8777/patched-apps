@@ -17,6 +17,8 @@
 
 若選擇改用 HushThreads，保留正式 package `com.instagram.barcelona`、不選 rename／clone，並沿用 repo 已公開追蹤的原 build key（證書 SHA-256 `7762ee243d1157ef3d6de884690ff70a385fc251fe8f491eb6c71f6a8e392e2c`）。現有 IG 單點 helper 對這個 package／key 執行映射，沒有固定 Threads 434 版本條件；這是來源判斷，455 實際互跳仍需更新後驗收。覆蓋安裝只能在輸入原版 Meta 簽章、版本、輸出 key 與 package 全部核對通過後進行，不應解除安裝或清資料。
 
-使用者正在選擇先清理或一併更新 Threads；尚未對手機執行任一操作。清理指令已準備好，會保留 IG 最後一次成功結果和備份；若先更新 Threads，可先重用現有 JVM，再清理 IG 暫存。
+使用者詢問清理範圍與升級互跳風險後，已執行 IG 收尾清理並回報 `CLEANUP_DONE`；成功 APK、修正前備份與最後紀錄保留於 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`。這輪沒有更新 Threads，現況維持已通過互跳的 Chiggi／434。清理僅觸及 IG 建置工作檔；不涉及已安裝 App、登入資料或浮動底欄 preference。
+
+今天的 IG JVM cache 已清除，若之後決定更新 Threads，不能再假定可重用該 cache；原始下載檔、Morphe、補丁與原 build key 仍保留，可按新建置需求準備。未量測清理回收的空間。
 
 查核來源：GitHub `releases/latest`、`releases?per_page=4`、`releases/tags/v0.0.18`／`v0.0.19` API 與兩個 upstream README。API 回覆與 README 的版本落差已明列，沒有以第三方預製 APK 作為覆蓋安裝來源。

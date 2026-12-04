@@ -55,7 +55,9 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 `IG_Piko_Cleanup_20261204.sh`／`IG_Piko_Cleanup_20261204_RUN.txt` 只清除這次 2026-12-04 的 IG 工作目錄、JVM cache、失敗輸出與已知版本的 OneKey／Resume／ThreadsFix 腳本及封包。先檢查工作鎖和成功 APK 的完整 SHA-256；檢查失敗就不清理。
 
-保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**目前只提供指令，尚未取得手機清理結果。** 若決定接著更新 Threads，先使用現有 JVM 完成建置，再清理。
+保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**2026-12-04 使用者已執行本文貼上的清理指令並回報 `CLEANUP_DONE`，成功結果／備份／紀錄保留於上述目錄；收尾清理 DEVICE PASS。** 沒有另外採集回收空間數字。
+
+今天的 IG 工作目錄與 JVM cache 已清除，後續建置不要再假設舊 cache 仍存在；可從保留的原版 Morphe Manager APK 重建。成功成品已安裝於 App 自己的安裝目錄，不依賴這些工作檔執行。這輪沒有更新 Threads。
 
 Threads 更新選項見 [2026-12-04 版本評估](Threads_Update_Assessment_20261204.md)；現在手機仍是已驗收的 Chiggi／Threads 434。
 

@@ -12,6 +12,7 @@
 - **IG → Threads 已修復，DEVICE PASS／CLOSED**：原本個人頁入口與貼文皆顯示「抱歉！我們無法載入網站。」；0.1.2 + mksh 原地改名接續於 `20261204_140312` 完成驗證、覆蓋安裝 `Success`，使用者確認兩種入口「都可以跳轉了」。Threads 實際讀取為 434.0.0.41.74 / build 510406907，與 IG 同 key；新成品 SHA-256 `d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3`。
 - 新版 self-signature helper 不等同於舊跨 Meta App trust patch；修法是在 `classes35.dex` 的 signer helper 前加入同 key Threads 原始 Meta 證書映射。實機驗證原方法 body 保留、只增加一類別，25,825 個原壓縮 entry 不變、8,242 個 stored entry 對齊，安裝後功能通過。腳本不改底欄 preference、Threads 或 App 資料。
 - 先前 0.1.1／0.1.2 的「下載不完整」實為 `hash()` 撞 mksh 預設 alias；改名後手機 legacy／payload SHA-256 均正確。**本機已完成，不需再執行腳本。** 0.1.3 是相同 payload 的重新封裝入口，已通過離線 mksh／ash 測試，未另外在手機重跑整份入口；不得把已結案功能退回 pending，也不得把這次成功擴張成未測的反向 Threads → IG。
+- **收尾清理 DEVICE PASS**：使用者已回報 `CLEANUP_DONE`。保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312` 的成功 APK、修正前備份與最後紀錄；今天的 IG 建置／JVM cache、失敗工作與舊腳本／ZIP 已清理。原始下載檔、Morphe、補丁、簽章檔與已安裝 App 資料不改動；未量測回收空間。本輪 Threads 未升級，維持 Chiggi／434；下次建置不能假設舊 JVM cache 還在。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 

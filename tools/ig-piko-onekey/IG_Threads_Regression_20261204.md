@@ -22,6 +22,8 @@
 
 已保存新成品：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`。同目錄的 `before_Instagram456_Piko.apk` 與 `before.sha256` 是修正前備份。只紀錄使用者提供的公開建置摘要與結果；未上傳手機 APK 或取得完整 log 檔。
 
+收尾：使用者後續執行清理並回報 `CLEANUP_DONE`，明確保留上述成功目錄。今天的 IG 建置／JVM cache、失敗工作與舊腳本／ZIP 已清除；原始下載、Morphe、補丁、簽章檔和已安裝 App 資料不改動。本輪沒有更新 Threads，仍為已驗收的 434。清理結果已記錄，沒有另外量測回收空間或重新驗收 App。
+
 這次實機通過涵蓋 mksh 改名接續、來源／peer／DEX／archive／簽章檢查、安裝和兩個 IG → Threads 入口。腳本不改 preference、Threads 或 App 資料；浮動底欄是先前已確認的功能。0.1.3 二進位 payload 與成功路徑相同，整份入口未額外重跑；rollback 和玻璃模糊程度未另行驗收。
 
 ## 初次更新後的實機結果（修正前）
