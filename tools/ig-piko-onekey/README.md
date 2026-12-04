@@ -61,6 +61,10 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 ## 更新後清理
 
+**目前應使用完整清理 v0.2**：[IG_Threads_Update_Cleanup_v0.2.sh](IG_Threads_Update_Cleanup_v0.2.sh)。使用者已確認 IG 456／Threads 455 與互跳均正常，並重新明確要求清理兩者更新相關檔案。v0.2 會包含前次刻意留下的原版安裝包、Morphe 下載 APK、補丁、已知公開 repo key、成功 APK、備份、紀錄、腳本與工作目錄；先核對目前已安裝的兩個成品，刪後重新掃描及回報數量。詳見 [完整清理範圍與驗證](IG_Threads_FULL_CLEANUP_20261204.md)。**目前手機尚未回報執行 v0.2，不提前記成完整清理成功。**
+
+下文是前次部分清理的歷史紀錄，不是本次完整清理的保留規則。
+
 `IG_Piko_Cleanup_20261204.sh`／`IG_Piko_Cleanup_20261204_RUN.txt` 只清除這次 2026-12-04 的 IG 工作目錄、JVM cache、失敗輸出與已知版本的 OneKey／Resume／ThreadsFix 腳本及封包。先檢查工作鎖和成功 APK 的完整 SHA-256；檢查失敗就不清理。
 
 保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312`，其中包含已驗證的成功 APK、修正前備份與最後紀錄；原始下載檔、Morphe、補丁、簽章檔、其他日期工作及已安裝 App／資料均不改動。實際 mksh 的暫存目錄測試已驗證刪除範圍，以及錯 hash、缺少成品、兩種工作鎖均能在刪除前停止。**2026-12-04 使用者已執行本文貼上的清理指令並回報 `CLEANUP_DONE`，成功結果／備份／紀錄保留於上述目錄；收尾清理 DEVICE PASS。** 沒有另外採集回收空間數字。
