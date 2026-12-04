@@ -1,9 +1,10 @@
 """Exercise the actual installed-APK snapshot transaction with no historical Download file."""
 from pathlib import Path
-import hashlib,os,subprocess,tempfile
+import hashlib,os,subprocess,tempfile,zipfile
 
 root=Path(__file__).resolve().parents[1]
-source=(root/'IG_Piko_ThreadsFix_v0.1.1.sh').read_text()
+with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.2.zip') as bundle:
+    source=bundle.read('run.sh').decode()
 assert '20261204_113141' not in source
 assert 'BASE=/sdcard/Download/' not in source
 def function(name):

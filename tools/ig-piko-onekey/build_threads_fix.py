@@ -3,7 +3,7 @@ from pathlib import Path
 import base64,hashlib,subprocess,zipfile
 
 ROOT=Path(__file__).resolve().parent
-VERSION='0.1.1'
+VERSION='0.1.2'
 BUILD=ROOT/'threads-fix-build'
 BUILD.mkdir(exist_ok=True)
 def run(*args):
@@ -35,7 +35,7 @@ with zipfile.ZipFile(BUILD/'extension.dex.jar') as z:
 run('java','-m','jdk.compiler/com.sun.tools.javac.Main','-source','17','-target','17','-cp','vendor/host.jar:helper.jar','-d',str(BUILD/'cli'),'src/IGThreadsFix.java')
 fp=subprocess.check_output(['java','-cp',str(BUILD/'cli')+':helper.jar:vendor/host.jar','IGThreadsFix','fingerprint','vendor/patches-3.12.0-dev.7.mpp'],cwd=ROOT,text=True).strip()
 assert len(fp)==64
-notice='''IG Threads follow-up candidate 0.1.1, GPL-3.0.
+notice='''IG Threads follow-up candidate 0.1.2, GPL-3.0.
 Same-key mapping and Threads certificate adapted from SysAdminDoc/HushGram
 ba0a3f1938027af9f1c853da519f8782a820e84e, InstagramSignature.java.
 Original source credits Andrew Liang and Hushfacebook/HushGram contributors.
@@ -70,8 +70,38 @@ with zipfile.ZipFile(package,'w',compression=zipfile.ZIP_DEFLATED) as z:
         i=zipfile.ZipInfo(name,(2026,12,4,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,b)
 data=package.read_bytes();sha=hashlib.sha256(data).hexdigest()
 template=(ROOT/'src/IG_Piko_ThreadsFix.sh.in').read_text()
-script=template.replace('@PAYLOAD_SHA@',sha).replace('@FIX_SHA@',hashlib.sha256(components['threads-fix.jar']).hexdigest())+base64.encodebytes(data).decode()
-out=ROOT/f'IG_Piko_ThreadsFix_v{VERSION}.sh';out.write_text(script)
-run('sh','-n',str(out))
+script=template.replace('@PAYLOAD_SHA@',sha).replace('@FIX_SHA@',hashlib.sha256(components['threads-fix.jar']).hexdigest())
+delivery=BUILD/f'package-{VERSION}';delivery.mkdir(exist_ok=True)
+loader=delivery/'run.sh';loader.write_text(script);(delivery/'payload.zip').write_bytes(data)
+run('sh','-n',str(loader))
+readme='''IG Threads follow-up candidate 0.1.2.
+Extract both files together. The loader reads payload.zip as a binary file; it
+does not read/decode its own script body. Run from Shizuku Runner with root.
+IG data/preferences stay in place; the Threads fix itself remains device pending.
+'''
+out=ROOT/f'IG_Piko_ThreadsFix_v{VERSION}.zip'
+with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as z:
+    for name,b in [('run.sh',script.encode()),('payload.zip',data),('README.txt',readme.encode())]:
+        i=zipfile.ZipInfo(name,(2026,12,4,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,b)
+bundle_sha=hashlib.sha256(out.read_bytes()).hexdigest()
+command="""su -c '
+set -e
+umask 077
+Z=/sdcard/Download/IG_Piko_ThreadsFix_v0.1.2.zip
+H=$(sha256sum "$Z"); echo "ZIP_SHA256=${H%% *}"
+[ "${H%% *}" = """+bundle_sha+""" ] || { echo "ZIP 核對不符，已停止"; exit 1; }
+D=/data/local/tmp/ig_threads_fix_012
+mkdir -p "$D"
+chmod 700 "$D"
+for B in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox /system/bin/busybox; do
+  if [ -x "$B" ]; then break; fi
+done
+[ -x "$B" ] || { echo "找不到既有 BusyBox"; exit 1; }
+"$B" unzip -oq "$Z" -d "$D"
+IG_THREADS_PAYLOAD="$D/payload.zip" sh "$D/run.sh"
+'
+"""
+(ROOT/'IG_Piko_ThreadsFix_v0.1.2_RUN.txt').write_text(command)
 print('PAYLOAD_SHA256',sha,'ORIGINAL_METHOD_FP',fp)
 print('OUTPUT',out,'BYTES',out.stat().st_size,'SHA256',hashlib.sha256(out.read_bytes()).hexdigest())
+print('LOADER_BYTES',loader.stat().st_size)

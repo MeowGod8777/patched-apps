@@ -3,8 +3,11 @@ from pathlib import Path
 import base64, hashlib, os, subprocess, tempfile, zipfile, io, re
 
 root=Path(__file__).resolve().parents[1]
-source=(root/'IG_Piko_ThreadsFix_v0.1.1.sh').read_text()
-payload=base64.b64decode(source.split('\n__IG_THREADS_PAYLOAD_BASE64__\n',1)[1])
+with zipfile.ZipFile(root/'IG_Piko_ThreadsFix_v0.1.2.zip') as bundle:
+    assert bundle.testzip() is None
+    source=bundle.read('run.sh').decode()
+    payload=bundle.read('payload.zip')
+assert '__IG_THREADS_PAYLOAD_BASE64__' not in source
 expected=re.search(r'^PAYLOAD_SHA=(\w+)$',source,re.M).group(1)
 assert hashlib.sha256(payload).hexdigest()==expected
 with zipfile.ZipFile(io.BytesIO(payload)) as package:
@@ -48,5 +51,5 @@ sys.exit(1 if mode in ('fail','false_success') else 0)
         assert received.read_bytes()==apk.read_bytes()
         assert 'diagnostic stderr' in (p/'install.log').read_text()
         print('PASS actual install function:',mode,'exact bytes, -- delimiter, pipe descriptors and result gate')
-print('PASS embedded payload hash and no Android/Utils stub classes packaged')
+print('PASS binary payload hash and no Android/Utils stub classes packaged')
 print('PASS original OneKey helper, ART bootstrap and public key hashes; XZ notices included')

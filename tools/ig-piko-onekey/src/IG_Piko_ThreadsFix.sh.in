@@ -15,6 +15,16 @@ say() { echo "[IG Threads Fix] $*"; }
 stop() { echo "STOP: $*" >&2; exit 1; }
 hash() { sha256sum "$1" | cut -d ' ' -f 1; }
 capture() { CAPTURE_STATUS=0; CAPTURE_OUTPUT=$("$@" </dev/null 2>&1) || CAPTURE_STATUS=$?; }
+load_payload() {
+    PAYLOAD_FILE=${IG_THREADS_PAYLOAD:-"$(dirname "$0")/payload.zip"}
+    [ -r "$PAYLOAD_FILE" ] || stop "找不到二進位工具檔：$PAYLOAD_FILE"
+    payload_size=$(stat -c %s "$PAYLOAD_FILE")
+    payload_actual=$(hash "$PAYLOAD_FILE")
+    printf 'PAYLOAD_FILE=%s\nPAYLOAD_BYTES=%s\nPAYLOAD_SHA256=%s\n' "$PAYLOAD_FILE" "$payload_size" "$payload_actual"
+    [ "$payload_actual" = "$PAYLOAD_SHA" ] || stop "工具檔核對不符：expected=$PAYLOAD_SHA actual=$payload_actual bytes=$payload_size"
+    cp "$PAYLOAD_FILE" "$WORK/payload.zip"
+    [ "$(hash "$WORK/payload.zip")" = "$PAYLOAD_SHA" ] || stop "複製後工具檔 hash 不符，已停止。"
+}
 resolve_apk() {
     capture /system/bin/pm path --user 0 "$1"
     [ "$CAPTURE_STATUS" = 0 ] || stop "無法讀取 $1：$CAPTURE_OUTPUT"
@@ -99,8 +109,11 @@ run_stage() {
     cat "$stage_log"
     [ "$stage_status" = 0 ]
 }
-"$BB" sed '1,/^__IG_THREADS_PAYLOAD_BASE64__$/d' "$0" | "$BB" base64 -d > "$WORK/payload.zip"
-[ "$(hash "$WORK/payload.zip")" = "$PAYLOAD_SHA" ] || stop "腳本下載不完整。"
+LEGACY=$DOWNLOADS/IG_Piko_ThreadsFix_v0.1.1.sh
+if [ -r "$LEGACY" ]; then
+    printf 'LEGACY_011_BYTES=%s\nLEGACY_011_SHA256=%s\n' "$(stat -c %s "$LEGACY")" "$(hash "$LEGACY")" | tee "$OUT/legacy-source.log"
+fi
+load_payload
 "$BB" unzip -oq "$WORK/payload.zip" -d "$WORK"
 [ "$(hash "$WORK/threads-fix.jar")" = "$FIX_SHA" ] || stop "修補工具 hash 不符。"
 [ "$(hash "$WORK/helper.jar")" = "$HELPER_SHA" ] || stop "原 helper hash 不符。"
@@ -192,4 +205,3 @@ rm -f "$WORK/unsigned.apk" "$WORK/installed-before.apk" "$SIGNED"
 say "候選已安裝。請開 IG 點同一個 Threads 貼文／按鈕確認。"
 echo "LOG_DIR=$OUT"
 exit 0
-__IG_THREADS_PAYLOAD_BASE64__

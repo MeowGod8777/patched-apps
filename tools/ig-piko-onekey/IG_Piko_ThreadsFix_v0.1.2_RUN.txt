@@ -1,0 +1,16 @@
+su -c '
+set -e
+umask 077
+Z=/sdcard/Download/IG_Piko_ThreadsFix_v0.1.2.zip
+H=$(sha256sum "$Z"); echo "ZIP_SHA256=${H%% *}"
+[ "${H%% *}" = f542091445d12a8e45b11815ae7af61f7a26859ab4968f261e27e233178ebbaa ] || { echo "ZIP 核對不符，已停止"; exit 1; }
+D=/data/local/tmp/ig_threads_fix_012
+mkdir -p "$D"
+chmod 700 "$D"
+for B in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox /data/adb/modules/mountify/bin/busybox /system/bin/busybox; do
+  if [ -x "$B" ]; then break; fi
+done
+[ -x "$B" ] || { echo "找不到既有 BusyBox"; exit 1; }
+"$B" unzip -oq "$Z" -d "$D"
+IG_THREADS_PAYLOAD="$D/payload.zip" sh "$D/run.sh"
+'

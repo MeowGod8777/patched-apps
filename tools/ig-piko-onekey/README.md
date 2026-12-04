@@ -35,17 +35,15 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 ## IG → Threads 接續候選（不重跑 Piko）
 
-使用新版 `IG_Piko_ThreadsFix_v0.1.1.sh`。0.1.0 實機在舊下載成品核對就停止，沒有執行修補或安裝；那個固定路徑／hash 前提已撤回。下載 0.1.1 到 Download，Runner 執行：
+目前使用 `IG_Piko_ThreadsFix_v0.1.2.zip`。下載到 Download，再在 Runner 貼上 [整段執行指令](IG_Piko_ThreadsFix_v0.1.2_RUN.txt)：該指令先核對外層 ZIP SHA-256，自動找既有 BusyBox、解壓到專用私有目錄，並以明確的 `IG_THREADS_PAYLOAD` 路徑執行小型 `run.sh`。不需要手動解壓。
 
-```sh
-su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.1.sh'
-```
+0.1.0 在舊下載成品 guard 就停止；0.1.1 則在讀取自身內嵌 Base64 後的 hash guard 停止。兩次均未進入此候選的 APK 修補／安裝。0.1.1 本機原檔與一般解碼 hash 都吻合，手機端原因尚未確定；不能直接說使用者下載損壞。0.1.2 移除整段自我讀取／Base64 解碼，改為二進位 ZIP 工具檔；仍保留完整 hash 核對，並新增實際檔案路徑、大小與 hash 診斷。
 
-0.1.1 直接查詢 user 0 已安裝的 IG，複製為本次 snapshot、另存 Download 備份及 SHA-256。來源與已安裝檔案必須保持相同；再核對 IG 456.0.0.53.78 / build 386214534、雙方既有 build key、精確 Piko helper fingerprint、輸出驗簽與 ZIP 保留。舊 `65eab2...` 只作歷史資訊，不再作為任意來源檔必須相同的條件。只加原本已完成離線驗證的 same-key Threads helper；所有 preference／浮動底欄設定不改。
+0.1.2 沿用 0.1.1 的 installed-source 路線：直接查詢 user 0 已安裝的 IG，複製為本次 snapshot、另存 Download 備份及 SHA-256。來源與已安裝檔案必須保持相同；再核對 IG 456.0.0.53.78 / build 386214534、雙方既有 build key、精確 Piko helper fingerprint、輸出驗簽與 ZIP 保留。舊 `65eab2...` 只作歷史資訊。此次沒有再改動 helper／DEX 修補邏輯；所有 preference／浮動底欄設定不改。
 
 腳本已內附原先核對過的 helper／ART bootstrap 與本 repo 公開追蹤的原 build key，不產生新 key，也不再要求某個日期的舊工作目錄。先搜尋、驗證並重用既有 JVM；若已清掉，才從已下載或已安裝的**原版 Morphe Manager 2.10.2 APK**重建 JVM（該階段 180 秒上限）。單點修補階段 300 秒上限；仍不重做 14 項完整 Piko 補丁。
 
-備份為 `Download/IG_Piko_ThreadsFix/<時間>/before_Instagram456_Piko.apk` 與 `before.sha256`。同腳本 `--rollback` 會選最新備份；也可在其後指定備份完整路徑。恢復前仍核對 metadata、原 key、hash 和未加此候選的 Piko helper。實際 Threads 互跳仍為 DEVICE PENDING，不宣稱這次已在手機完成修復。
+備份為 `Download/IG_Piko_ThreadsFix/<時間>/before_Instagram456_Piko.apk` 與 `before.sha256`。已解壓的 `run.sh --rollback` 會選最新備份；也可在其後指定備份完整路徑。恢復前仍核對 metadata、原 key、hash 和未加此候選的 Piko helper。實際 Threads 互跳仍為 DEVICE PENDING，不宣稱這次已在手機完成修復。
 
 ## 已解決的安裝問題與接續路徑
 
@@ -74,7 +72,7 @@ AOSP `cmd.cpp` 在 `IBinder::shellCommand` 中同時傳入 in/out/err，該交�
 
 前次測試只驗證管線與 byte sink，漏驗 Android 參數解析，無法代表安裝指令有效。此次加入原始 [AOSP BasicShellCommandHandler](https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/refs/heads/main/java/com/android/modules/utils/BasicShellCommandHandler.java)（blob `32e6f792ad886aa348d4902c5fd402b3580d0007`），編譯完整原始類別、只替換 Binder/Log 外部依賴。取腳本實際 argv 驗證：0.2 可重現 `Unknown option -`，0.3 在 `--` 後留下位置參數 `-`。`PackageManagerShellCommand.doRunInstall` 將該值視為 stdin；此處並未模擬或驗收 Android PackageManager 安裝本身。
 
-另驗證修正副本與 0.3 逐位元組相同、shell 語法，以及 fd 0/1/2 全為管線、stderr 捕捉、APK 位元組完整、含空白路徑、拒絕非零 exit 的假 Success 和 exit 0 的 Failure。之後使用者已回報 Android 安裝 Success 與 flag APPLIED；實際底欄視覺仍為 DEVICE PENDING。
+另驗證修正副本與 0.3 逐位元組相同、shell 語法，以及 fd 0/1/2 全為管線、stderr 捕捉、APK 位元組完整、含空白路徑、拒絕非零 exit 的假 Success 和 exit 0 的 Failure。之後使用者已回報 Android 安裝 Success、flag APPLIED，並確認浮動底欄出現；玻璃透明／模糊程度未另外驗收。
 
 ## 下載與執行
 
@@ -112,7 +110,7 @@ su -c 'sh /sdcard/Download/IG_Piko_OneKey_v0.1.1.sh'
 6. 核對修補期間既有 APK 未改動；簽章、重新驗證 package/version/build/signature。
 7. 保存舊 APK（含 splits）與新成品；以 `pm install -r` 更新。Android 若拒絕，不改採解除安裝或簽章繞過。
 8. 停止 IG，保留既有 shared preferences 的其他值，只把 `126024::12` 寫成 `enable`，並維持 App UID 和目錄 SELinux categories；沒有 flag catalog 時補入該 tag 的固定原始 catalog。
-9. 開啟 IG。腳本能確認的是 APK 安裝及 flag 寫入；原生浮動底欄的實際畫面、Homecoming 相容性和玻璃透明效果仍待真機確認。
+9. 開啟 IG。腳本能確認的是 APK 安裝及 flag 寫入；本機使用者已確認浮動底欄畫面，Homecoming 相容性和玻璃透明效果仍待真機確認。
 
 若檔案、原版版本、簽章或補丁不符，會停止並輸出 `STOP` 與紀錄目錄。正式安裝前不會清除、移除或覆蓋原 IG。
 若 Android 已回報安裝成功、後續 flag 寫入才失敗，會明確顯示「新版已覆蓋安裝」；這時可在 Piko → Recommended flags 手動開 Floating tab bar。

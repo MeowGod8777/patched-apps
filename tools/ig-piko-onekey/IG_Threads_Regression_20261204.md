@@ -32,11 +32,17 @@
 
 [HushGram InstagramSignature.java](https://github.com/SysAdminDoc/HushGram/blob/ba0a3f1938027af9f1c853da519f8782a820e84e/extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/InstagramSignature.java) 已實作 same-key family signers：同 key 的 Threads 交回 Threads 的原始 Meta 證書，讓 IG 自己的 trust table 判斷；不同 key 或其他 package 走原路徑。此次候選只移植該原理到 Threads，不移植其他 provider、登入、Play 或外部瀏覽器 hooks。
 
-## 單點接續候選 0.1.1
+## 單點接續候選 0.1.2
 
 0.1.0 實機回報 `STOP: 先前已完成 APK 不在或 hash 不符。`，發生在任何修補或安裝之前。這行無法區分下載檔被移動／刪除或 bytes 不同；不能據此斷定已安裝 APK 已損毀。錯誤在腳本依賴舊下載成品，並非 Meta 互跳修法已被實機反證。
 
-目前入口：`IG_Piko_ThreadsFix_v0.1.1.sh`。保留目前版本、package、原簽章 key 與 App 資料；不寫任何 IG preference、不動 Threads、不裝 Root/LSP 模組，不重開機，也不重新跑完整 Piko。
+0.1.1 實機回報 `STOP: 腳本下載不完整。`，LOG_DIR=`/sdcard/Download/IG_Piko_ThreadsFix/20261204_133309`。當時只執行工具封裝讀取與 hash guard，尚未建立 installed snapshot 或修改／安裝 IG。
+
+本機 0.1.1 原檔為 151,919 bytes、SHA-256 `cd8b72ce1f529ac7d5519dbc427ece22bca1e6a8128bb0bfdc5faf3564f86673`；一般 sed/base64 實際管線及 Python 解碼都得到 104,756 bytes、SHA-256 `dfdacffdbb8af6c963aa3afc5bb04a5e6724cf237811efd0433453404f0662d6`，與腳本期望一致。沒有取得手機端原檔 bytes／解碼檔；**不能據此宣稱下載損壞、BusyBox 有 bug、CRLF 或 Runner 模式就是本次根因。**
+
+目前入口改為 `IG_Piko_ThreadsFix_v0.1.2.zip`，包含 LF 的 `run.sh`、二進位 `payload.zip` 與 README。封包為 109,430 bytes、SHA-256 `f542091445d12a8e45b11815ae7af61f7a26859ab4968f261e27e233178ebbaa`；主腳本只有 11,092 bytes，完全不再讀取自身或解碼 Base64。Runner 指令在外層核對 ZIP hash，解壓後明確傳入 `IG_THREADS_PAYLOAD`。helper／Java DEX 編輯邏輯沒有改動。
+
+保留目前版本、package、原簽章 key 與 App 資料；不寫任何 IG preference、不動 Threads、不裝 Root/LSP 模組，不重開機，也不重新跑完整 Piko。
 
 1. 直接查詢 user 0 的目前 IG APK，建立私有 snapshot、Download 備份與本次 SHA-256。metadata 必須是 IG 456.0.0.53.78 / 386214534、無 split；雙方 APK 都必須驗證為既有 build key。來源／已安裝 APK 於修補期間變動就停止；安裝前重新查詢實際 package path，避免只核對已過時的路徑。舊固定成品 hash 改為歷史資訊，沒有略過 metadata、簽章或 helper 檢查。
 2. 內附 byte-identical 的原 OneKey helper、ART bootstrap 與原公開 BKS key。可重用任意日期、核對過 launcher/modules/host 的 JVM cache；沒有才從已下載／已安裝的原版 Morphe Manager 2.10.2 APK 重建，180 秒上限。此路徑不需要舊 Download APK、舊日期工作目錄或 Piko `.mpp`。
@@ -45,11 +51,7 @@
 5. 同一 DEX 加入一個類別。驗證舊方法 body／其他方法不變；ZIP 其他 entry 的原壓縮資料逐項 SHA-256 比對，保留原 signing-block metadata，以同一 Morphe signer 重簽。Stored native ZIP entry 對齊 16 KiB。
 6. 重驗 package/version/build、簽章與 archive 後，才用已實機通過的管線 + `-S SIZE -- -` 覆蓋安裝。單點修補階段 300 秒上限；與必要時重建 JVM 的 180 秒是分開的階段上限。
 
-下載到 Download 後，在 Shizuku Runner：
-
-```sh
-su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.1.sh'
-```
+將 ZIP 下載到 Download 後，在 Runner 執行 [0.1.2 完整指令](IG_Piko_ThreadsFix_v0.1.2_RUN.txt)，會自動解壓並執行，無需另一份下載檔。載入時列出 payload 的實際路徑／大小／SHA-256；若舊 0.1.1 檔案仍在，也記錄其公開檔案摘要供判斷傳遞差異。
 
 候選 APK、`before_Instagram456_Piko.apk` 備份、`before.sha256` 與紀錄：`/sdcard/Download/IG_Piko_ThreadsFix/<時間>/`。同腳本 `--rollback` 會尋找最新備份，亦可加指定完整備份路徑；恢復前核對檔案 hash、版本、原 key 與原 Piko helper。它只覆蓋 APK，不清資料。
 
@@ -62,7 +64,9 @@ su -c 'sh /sdcard/Download/IG_Piko_ThreadsFix_v0.1.1.sh'
 - 實際 shell install function 測試：含空白路徑、完整 APK bytes、三個 fd 皆管線、`--` delimiter、同時檢查 exit status 與 Success 行；拒絕假成功。內嵌 payload hash 核對，未打包 Android/Utils 編譯 stub。
 - 0.1.1 source regression：不存在舊下載檔仍能從 installed APK snapshot／備份；來源在複製時改動、snapshot 損壞、備份損壞、已安裝來源消失均拒絕。Java 的本次 digest guard 接受不同於歷史 hash 的一致 snapshot，並拒絕變動的來源／installed APK。另以真實先前 runtime assets 驗證不依賴日期的 cache 核對，host 改動會拒絕。
 - 0.1.1 配套：核對 payload 中的原 helper／bootstrap／公開 BKS hash，並加入 XZ for Java v1.10 的 upstream COPYING。原 ART bootstrap bytes 已於前一輪在此手機成功解壓；本輪測試的是相同 bytes 的封裝與來源選擇，沒有宣稱已在手機重新走 fallback。
+- 0.1.2 delivery regression：確認外層／內層 ZIP CRC、程式固定 LF、binary payload hash 與 Runner 指令的外層 hash。取實際 `load_payload` 函式透過 `sh -s` 執行（`$0` 不是程式檔），明確的 payload 路徑仍可正確載入；截斷、損壞、缺少 binary 檔案均拒絕，含空白路徑可用。移植到 ZIP 內的 installed snapshot／cache 與實際安裝函式測試也通過。
+- 舊 self-reader 的 CR 標記行及非程式 `$0` 兩種失敗模式已在本機重現；這是流程脆弱點的測試，不是手機實際根因判定。本環境沒有 BusyBox，相關 shell 測試不能包裝成手機端 BusyBox 驗收。
 
-本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard；0.1.1 尚未取得手機執行結果，不能標記互跳修復成功。**
+本環境沒有使用者目前安裝的完整 IG 456；候選在手機先驗證 installed snapshot、版本／原 key 與實際 DEX，驗證失敗不安裝。**0.1.0 只到舊來源 guard，0.1.1 只到工具載入 guard；0.1.2 尚待手機執行，不能標記互跳修復成功。**
 
 狀態：浮動底欄 DEVICE PASS；同 key Threads 接續候選完成離線驗證，DEVICE PENDING。
