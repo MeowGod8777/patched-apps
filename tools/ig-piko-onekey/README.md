@@ -1,4 +1,6 @@
-# IG Piko OneKey 0.1.1
+# IG／Threads 更新工具與實機紀錄
+
+**下次更新先讀：[IG／Threads 更新與腳本維護手冊](IG_THREADS_UPDATE_RUNBOOK.zh-TW.md)。** 已整理成功流程、原始碼入口、每次要同步的版本／hash／簽章／補丁參數、Root 管線安裝、mksh 相容性、互跳驗收及完整清理規則。以下各舊版本保留重現紀錄；不能把未修改的 OneKey 0.1.1 安裝分支直接當成新版可用入口。
 
 供 V2329A / OriginOS 7 / Android 17 / user 0 透過 Shizuku Runner 執行。
 沿用既有非 Root Piko APK 路線：使用已下載的原版檔案在手機本機修補、以原 build key 簽章、直接覆蓋安裝並開啟原生 Floating tab bar。
@@ -11,7 +13,7 @@
 歷史成品路徑：`/sdcard/Download/IG_Piko_OneKey/20261204_113141/Instagram_456.0.0.53.78_Piko_3.12.0-dev.7.apk`。
 
 **目前已安裝成品** SHA-256：`d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3`。
-已保存於手機：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`。
+當時另存於手機：`/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312/Instagram_456_Piko_ThreadsFix_v0.1.apk`；此 Download 副本之後已完整清理，已安裝 APK 仍保留。
 2026-12-04，0.1.2 + mksh 原地改名修正完成單點修補、驗簽與 Android 安裝 `Success`；使用者確認個人頁 Threads 入口與貼文「都可以跳轉了」。此問題 **DEVICE PASS／CLOSED**，已完成裝置不需重跑腳本。
 
 2026-12-04 使用者回報，修正後的接續腳本已完成：
@@ -57,13 +59,13 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 腳本已內附原先核對過的 helper／ART bootstrap 與本 repo 公開追蹤的原 build key，不產生新 key，也不再要求某個日期的舊工作目錄。先搜尋、驗證並重用既有 JVM；若已清掉，才從已下載或已安裝的**原版 Morphe Manager 2.10.2 APK**重建 JVM（該階段 180 秒上限）。單點修補階段 300 秒上限；仍不重做 14 項完整 Piko 補丁。
 
-本次備份為 `Download/IG_Piko_ThreadsFix/20261204_140312/before_Instagram456_Piko.apk` 與 `before.sha256`，hash 為上述 `65eab2...`。已解壓並修正過的 `run-mksh-fixed.sh --rollback` 可恢復備份；0.1.3 的 `run.sh --rollback` 亦有同一恢復分支。恢復前仍核對 metadata、原 key、hash 和原 Piko helper。恢復功能未另外於手機驗收，正常使用不需執行。
+本次當時的備份為 `Download/IG_Piko_ThreadsFix/20261204_140312/before_Instagram456_Piko.apk` 與 `before.sha256`，hash 為上述 `65eab2...`。程式保留 `run-mksh-fixed.sh --rollback`／0.1.3 `run.sh --rollback` 分支，恢復前核對 metadata、原 key、hash 和原 Piko helper；恢復功能未另外於手機驗收。**這些手機備份及執行腳本之後已由完整清理移除，不能再從該路徑執行恢復。** APK 備份不等於 App 資料備份，也不保證跨版本降版可用。
 
 ## 更新後清理
 
 **目前應使用完整清理 v0.2**：[IG_Threads_Update_Cleanup_v0.2.sh](IG_Threads_Update_Cleanup_v0.2.sh)。使用者已確認 IG 456／Threads 455 與互跳均正常，並重新明確要求清理兩者更新相關檔案。v0.2 會包含前次刻意留下的原版安裝包、Morphe 下載 APK、補丁、已知公開 repo key、成功 APK、備份、紀錄、腳本與工作目錄；先核對目前已安裝的兩個成品，刪後重新掃描及回報數量。詳見 [完整清理範圍與驗證](IG_Threads_FULL_CLEANUP_20261204.md)。**手機已回報 v0.2：`REMOVED_ITEMS=10`、`REMAINING_MATCHES=0`、`CLEANUP_COMPLETE`，且 `INSTALLED_IG_THREADS_UNCHANGED`。完整清理 DEVICE PASS；本次更新、互跳與已辨識更新檔的清理均完成，不需重跑。**
 
-下文是前次部分清理的歷史紀錄，不是本次完整清理的保留規則。
+下文是前次部分清理的歷史紀錄；其中「保留」只指當時的結果，所列下載、成品、備份及 log 之後均已由完整清理移除，不是目前保留規則。
 
 `IG_Piko_Cleanup_20261204.sh`／`IG_Piko_Cleanup_20261204_RUN.txt` 只清除這次 2026-12-04 的 IG 工作目錄、JVM cache、失敗輸出與已知版本的 OneKey／Resume／ThreadsFix 腳本及封包。先檢查工作鎖和成功 APK 的完整 SHA-256；檢查失敗就不清理。
 

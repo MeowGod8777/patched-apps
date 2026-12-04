@@ -8,6 +8,8 @@
 
 目前 V2329A 已是 OriginOS 7 / Android 17，日常使用 Shizuku Runner 與既有臨時 Root。以下 OS6 裝置基線及 2026-09 結案項目為歷史紀錄，不代表手機仍停留在 OS6。
 
+後續更新的統一入口：[IG／Threads 更新與腳本維護手冊](tools/ig-piko-onekey/IG_THREADS_UPDATE_RUNBOOK.zh-TW.md)。已保存成功建置／安裝路線、程式與測試入口、每次必換的參數、Root pipe-only／`-- -`／mksh 寫法、互跳簽章檢查、驗收及完整清理流程；下一次由此接續，不重走已失敗的舊入口，也不依賴已刪除的手機工作目錄。
+
 - IG 456.0.0.53.78 / Piko 3.12.0-dev.7 已沿用原 key 覆蓋安裝；原生 Floating tab bar 已出現（使用者確認）。玻璃模糊程度未另行驗收。
 - **IG → Threads 已修復，DEVICE PASS／CLOSED**：原本個人頁入口與貼文皆顯示「抱歉！我們無法載入網站。」；0.1.2 + mksh 原地改名接續於 `20261204_140312` 完成驗證、覆蓋安裝 `Success`，使用者確認兩種入口「都可以跳轉了」。Threads 實際讀取為 434.0.0.41.74 / build 510406907，與 IG 同 key；新成品 SHA-256 `d3201f17a16842c32b62517b70dbdccd9fc9e8dbd23fe79cc6a529b2a730e3c3`。
 - 新版 self-signature helper 不等同於舊跨 Meta App trust patch；修法是在 `classes35.dex` 的 signer helper 前加入同 key Threads 原始 Meta 證書映射。實機驗證原方法 body 保留、只增加一類別，25,825 個原壓縮 entry 不變、8,242 個 stored entry 對齊，安裝後功能通過。腳本不改底欄 preference、Threads 或 App 資料。
