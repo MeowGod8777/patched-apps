@@ -2,6 +2,8 @@
 
 手機現況：Chiggi 修補的 `com.instagram.barcelona`，434.0.0.41.74 / build 510406907。IG 修正後個人頁入口與貼文跳轉已實機通過；本次查詢尚未更新 Threads。
 
+**最新進度**：使用者重新明確要求「重新再一次，先更新脆」。現已完成 Threads 455 / HushThreads 0.0.18 的完整 APK 建置、原 key 簽名、獨立驗簽與安裝指令測試，準備直接交付可安裝 APK；不再要求手機重建 JVM。詳細 [Threads_Hush_455_UPDATE.md](Threads_Hush_455_UPDATE.md)。手機安裝及更新後互跳尚未回報，仍為 DEVICE PENDING，不能把準備完成說成已更新。
+
 ## 同套修補與另一套方案
 
 | 方案 | 已查證的來源與限制 |

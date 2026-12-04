@@ -37,6 +37,12 @@ FLOATING_TAB_FLAG_APPLIED 126024::12=enable
 
 安裝、寫旗標、浮動底欄外觀與 IG → Threads 的兩種入口皆已確認。詳見 [互跳 regression 結案紀錄](IG_Threads_Regression_20261204.md)；修法沿用 HushGram same-key signer 原理，實機結果已補齊。
 
+## Threads 更新：455 成品與覆蓋安裝入口已備妥
+
+使用者已重新要求先更新 Threads。已在此處對原版 455.0.0.55.72 / 512508369 完整套用 HushThreads 0.0.18 的 21 項預設補丁、以原 repo build key 簽名、獨立驗簽並保留原正式包名。產物 `Threads_455.0.0.55.72_Hush_0.0.18_iQOO12Pro.apk`，SHA-256 `6998a8b848a0e527d93c24a48cf93f2de0cd44e711999dcda763fbd46d11e510`。完整 APK 已交付準備，不需手機再解 JVM 或跑補丁。
+
+下載 APK 與 [Threads_Hush_455_Install_v0.1.sh](Threads_Hush_455_Install_v0.1.sh) 到 Download，執行 `su -c 'sh /sdcard/Download/Threads_Hush_455_Install_v0.1.sh'`。它核對成品／IG、備份目前 Threads APK，以已驗證的 root pipe／`-- -` 覆蓋安裝，再核對安裝後 APK 與 IG 未變。**手機尚未執行此更新；目前已安裝 Threads 仍為 434，455 安裝與互跳為 DEVICE PENDING。** 詳見 [Threads 455 更新紀錄](Threads_Hush_455_UPDATE.md)。
+
 ## IG → Threads 修法與接續腳本（已完成裝置不需重跑）
 
 本機成功路徑為 0.1.2 + [原地修正指令](IG_Piko_ThreadsFix_v0.1.2_MKSH_RUN.txt)：把現有 loader 的 `hash` 名稱改為 `ig_sha256`，沿用既有 payload；完整 payload／APK 校驗保持不變。mksh 的預設 `hash` alias 會優先於同名函式，先前 Linux `sh` 測試漏掉這個差異。此接續入口只供仍停在舊 hash guard 的裝置；本機已完成，不要再套用。

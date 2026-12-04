@@ -13,6 +13,7 @@
 - 新版 self-signature helper 不等同於舊跨 Meta App trust patch；修法是在 `classes35.dex` 的 signer helper 前加入同 key Threads 原始 Meta 證書映射。實機驗證原方法 body 保留、只增加一類別，25,825 個原壓縮 entry 不變、8,242 個 stored entry 對齊，安裝後功能通過。腳本不改底欄 preference、Threads 或 App 資料。
 - 先前 0.1.1／0.1.2 的「下載不完整」實為 `hash()` 撞 mksh 預設 alias；改名後手機 legacy／payload SHA-256 均正確。**本機已完成，不需再執行腳本。** 0.1.3 是相同 payload 的重新封裝入口，已通過離線 mksh／ash 測試，未另外在手機重跑整份入口；不得把已結案功能退回 pending，也不得把這次成功擴張成未測的反向 Threads → IG。
 - **收尾清理 DEVICE PASS**：使用者已回報 `CLEANUP_DONE`。保留 `/sdcard/Download/IG_Piko_ThreadsFix/20261204_140312` 的成功 APK、修正前備份與最後紀錄；今天的 IG 建置／JVM cache、失敗工作與舊腳本／ZIP 已清理。原始下載檔、Morphe、補丁、簽章檔與已安裝 App 資料不改動；未量測回收空間。本輪 Threads 未升級，維持 Chiggi／434；下次建置不能假設舊 JVM cache 還在。
+- **Threads 更新已重新啟動；可安裝成品已備妥，DEVICE PENDING**：使用者明確要求先更新 Threads。已完整建置 Threads 455.0.0.55.72 / build 512508369 + HushThreads 0.0.18，21 項預設補丁／33 項 dependency closure；原包名、原 key 保留，獨立 APK 驗簽及 81 個 native entry bytes／16 KiB 對齊通過。交付 APK SHA-256 `6998a8b848a0e527d93c24a48cf93f2de0cd44e711999dcda763fbd46d11e510`，安裝腳本已通過 mksh／ash 的 18 個情境。手機只需驗檔、備份與 root 管線覆蓋安裝，不需要 JVM。**手機目前仍是 434，不能提前記成 455 安裝或互跳通過**。見 [Threads 455 更新](tools/ig-piko-onekey/Threads_Hush_455_UPDATE.md)。
 - 詳細紀錄：[IG Threads regression](tools/ig-piko-onekey/IG_Threads_Regression_20261204.md)。
 - 原「聊天 App → Threads」結案紀錄保留；不要將其與本次 IG → Threads 問題混為同一個已解決事件。
 
