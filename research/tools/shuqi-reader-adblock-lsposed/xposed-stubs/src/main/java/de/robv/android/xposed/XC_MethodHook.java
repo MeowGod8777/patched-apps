@@ -10,6 +10,8 @@ public abstract class XC_MethodHook {
         public void setThrowable(Throwable throwable) {}
     }
 
+    public static class Unhook {}
+
     protected void beforeHookedMethod(MethodHookParam param) throws Throwable {}
     protected void afterHookedMethod(MethodHookParam param) throws Throwable {}
 }
