@@ -1,0 +1,33 @@
+! ShuQi 12.7.3.271 - app-scoped ad/download hardening
+! Applies only to com.shuqi.controller
+! Source APK SHA-256: fe3d21b8e5eb3398a3198914fd2b994e6dbc4af2139e5ca1275a9988303bc0f8
+
+! Block obvious APK payload URLs for ShuQi only.
+/\.apk([?#].*)?$/$app=com.shuqi.controller
+
+! Noah/Insight/Yolink ad mediation endpoints found in this exact APK.
+||adn.insight.ucweb.com^$app=com.shuqi.controller
+||sdkupgrade.insight.ucweb.com^$app=com.shuqi.controller
+||logserver.insight.ucweb.com^$app=com.shuqi.controller
+||adn.yolinkmob.com^$app=com.shuqi.controller
+||bidding.yolinkmob.com^$app=com.shuqi.controller
+||log.yolinkmob.com^$app=com.shuqi.controller
+
+! Tencent GDT ad endpoints found in this exact APK.
+||c2.gdt.qq.com^$app=com.shuqi.controller
+||c3.gdt.qq.com^$app=com.shuqi.controller
+||mi.gdt.qq.com^$app=com.shuqi.controller
+||v2.gdt.qq.com^$app=com.shuqi.controller
+||v2mi.gdt.qq.com^$app=com.shuqi.controller
+||v3.gdt.qq.com^$app=com.shuqi.controller
+||v3mi.gdt.qq.com^$app=com.shuqi.controller
+||win.gdt.qq.com^$app=com.shuqi.controller
+||union.eff.qq.com^$app=com.shuqi.controller
+||adsmind.ugdtimg.com^$app=com.shuqi.controller
+||pgdt.ugdtimg.com^$app=com.shuqi.controller
+||qzs.gdtimg.com^$app=com.shuqi.controller
+
+! ShuQi/Alibaba analytics only (not required for reading).
+||adashx.ut.shuqi.com^$app=com.shuqi.controller
+||h-adashx.ut.shuqi.com^$app=com.shuqi.controller
+||v6-adashx.ut.shuqi.com^$app=com.shuqi.controller
