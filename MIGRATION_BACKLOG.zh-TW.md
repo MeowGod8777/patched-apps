@@ -1,6 +1,6 @@
 # patched-apps 本地回收清單
 
-這份只記這個 fork 自己要補的資料，不去改 Andrew upstream 原本的文件。
+這份只記本 fork 待補的資料，不改 Andrew upstream 的原始文件。
 
 ## LINE build
 
